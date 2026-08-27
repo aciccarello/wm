@@ -78,7 +78,15 @@ class Webmention extends EventEmitter {
       this.mentions.map(async ({ permalink, links }) => {
         const endpoints = await getEndpoints(
           links.filter(ignoreOwn(permalink)),
-          (type, data) => this.emit(type, data),
+          (type, data) => {
+            // Endpoint resolution errors are non-fatal; avoid throwing when no error listener is attached.
+            if (type === 'error' && this.listenerCount('error') === 0) {
+              this.emit('log', data);
+              return;
+            }
+
+            this.emit(type, data);
+          },
           this.limit
         );
 

@@ -1,5 +1,3 @@
-const fetch = require('node-fetch');
-
 const xml = ({ source, target }) => `<?xml version="1.0"?>
 <methodCall>
   <methodName>pingback.ping</methodName>

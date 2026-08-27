@@ -23,6 +23,9 @@
     "test:watch": "tap __tests__/*.test.js --no-coverage-report --watch",
     "test": "tap"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "keywords": [
     "webmention",
     "webmentions",
@@ -37,14 +40,11 @@
   "dependencies": {
     "cheerio": "^1.1.2",
     "clui": "^0.3.6",
-    "decodeuricomponent": "^0.3.1",
     "follow-redirects": "^1.7.0",
     "li": "^1.3.0",
     "microformat-node": "^2.0.1",
     "ms": "^2.1.2",
-    "node-fetch": "^2.6.1",
     "rss-parser": "^3.7.0",
-    "uuid": "^3.3.2",
     "yargs": "^18.0.0"
   },
   "devDependencies": {
@@ -68,5 +68,10 @@
   "homepage": "https://github.com/aciccarello/wm#readme",
   "directories": {
     "lib": "lib"
+  },
+  "allowScripts": {
+    "esbuild@0.15.18": true,
+    "fsevents@2.3.3": true,
+    "leveldown@5.6.0": true
   }
 }

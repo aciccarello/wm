@@ -2,7 +2,6 @@
 const { http, https } = require('follow-redirects');
 const li = require('li');
 const cheerio = require('cheerio');
-const url = require('url');
 
 const cache = new Map();
 
@@ -44,7 +43,7 @@ function findEndpoints(html, baseUrl) {
         typeof el.attribs.href !== 'undefined'
       ) {
         return {
-          url: url.resolve(baseUrl, el.attribs.href),
+          url: new URL(el.attribs.href, baseUrl).href,
           type: rels.includes('webmention') ? 'webmention' : 'pingback',
         };
       }
@@ -69,10 +68,11 @@ module.exports.findEndpoints = findEndpoints;
  */
 function getWebmentionUrl(opts, realCallback) {
   var parsed;
+
   if (typeof opts === 'string') {
-    parsed = url.parse(opts);
+    parsed = new URL(opts);
   } else if (opts.url) {
-    parsed = url.parse(opts.url);
+    parsed = new URL(opts.url);
   } else {
     parsed = opts;
   }
@@ -98,7 +98,10 @@ function getWebmentionUrl(opts, realCallback) {
     }
 
     if (res.headers['x-pingback']) {
-      callback(undefined, { url: res.headers['x-pingback'], type: 'pingback' });
+      callback(undefined, {
+        url: res.headers['x-pingback'],
+        type: 'pingback',
+      });
     }
 
     if (res.headers.link) {
@@ -107,7 +110,7 @@ function getWebmentionUrl(opts, realCallback) {
 
       if (endpoint) {
         callback(undefined, {
-          url: url.resolve(res.responseUrl, endpoint),
+          url: new URL(endpoint, res.responseUrl).href,
           type: 'webmention',
         });
       }

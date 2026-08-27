@@ -55,6 +55,8 @@ async function main(xml, limit = 10) {
       if (element.summary.$ && element.summary.$.type === 'text') {
         return dollar(`<p>${element.summary._}</p>`);
       }
+
+      return dollar(element.summary);
     }
 
     return dollar(element);

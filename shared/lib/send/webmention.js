@@ -1,5 +1,3 @@
-const fetch = require('node-fetch');
-
 async function main({ source, target, endpoint }) {
   const res = await fetch(endpoint, {
     method: 'post',
