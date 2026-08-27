@@ -36,6 +36,29 @@ describe('parseEntries', () => {
     assert.ok(!entries[0].links.includes('https://target5.com/page'));
   });
 
+  it('finds matching entry when full page wraps entries in an h-feed', async () => {
+    const summaryHtml = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/9">Post 9</a>
+          <p class="p-summary">Summary only.</p>
+        </article>
+      </div>
+    </body></html>`;
+    const fullPageHtml = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/9">Post 9</a>
+          <div class="e-content"><p>Full content with <a href="https://target9.com/page">target9</a>.</p></div>
+        </article>
+      </div>
+    </body></html>`;
+    const mockFetch = async () => ({ html: fullPageHtml, url: 'https://example.com/post/9' });
+    const entries = await parseEntries(summaryHtml, 'https://example.com/', { _fetchPage: mockFetch });
+    assert.equal(entries.length, 1);
+    assert.ok(entries[0].links.includes('https://target9.com/page'));
+  });
+
   it('treats a bare h-entry page as a single-entry feed', async () => {
     const html = await fixture('snarfed.html');
     const entries = await parseEntries(html, 'https://snarfed.org/');
