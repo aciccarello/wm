@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 /**
@@ -17,11 +17,6 @@ function mockFetch(opts = {}) {
 }
 
 describe('discoverEndpoint', () => {
-  beforeEach(async () => {
-    // Clear the module cache between tests by re-importing with cache bust
-    // Note: node:test doesn't auto-reset module cache; we use _fetch injection
-  });
-
   it('discovers endpoint from Link header', async () => {
     const { discoverEndpoint } = await import('../lib/discover.js');
     const fetch = mockFetch({
@@ -36,7 +31,7 @@ describe('discoverEndpoint', () => {
   it('discovers endpoint from HTML rel=webmention link tag', async () => {
     const { discoverEndpoint } = await import('../lib/discover.js');
     const fetch = mockFetch({
-      body: '<html><head><link rel="webmention" href="https://wm.example.com/endpoint"></head></html>',
+      body: '<html><body><link rel="webmention" href="https://wm.example.com/endpoint"></body></html>',
       url: 'https://target.com/post',
     });
     const result = await discoverEndpoint('https://target.com/post-2', { _fetch: fetch });
@@ -62,7 +57,7 @@ describe('discoverEndpoint', () => {
     const { discoverEndpoint } = await import('../lib/discover.js');
     const fetch = mockFetch({
       headers: { link: '<https://header-endpoint.com/wm>; rel="webmention"' },
-      body: '<html><head><link rel="webmention" href="https://html-endpoint.com/wm"></head></html>',
+      body: '<html><body><link rel="webmention" href="https://html-endpoint.com/wm"></body></html>',
       url: 'https://target.com/post',
     });
     const result = await discoverEndpoint('https://target.com/post-prefer-header', { _fetch: fetch });
