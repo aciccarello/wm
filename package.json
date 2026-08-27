@@ -1,8 +1,12 @@
 {
   "name": "@aciccarello/webmention",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Web Mentions sender",
-  "main": "./shared/lib/webmention.js",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/aciccarello/wm.git"
@@ -12,25 +16,20 @@
     "webmention": "bin/wm.js"
   },
   "files": [
-    "shared/lib/**/*",
-    "bin/wm.js"
+    "lib/**/*",
+    "bin/wm.js",
+    "index.d.ts"
   ],
   "types": "./index.d.ts",
   "scripts": {
-    "start": "npx enhance dev --no-warnings",
-    "lint": "eslint ./app/**/*.mjs --fix",
-    "enhance": "enhance",
-    "test:watch": "tap __tests__/*.test.js --no-coverage-report --watch",
-    "test": "tap"
+    "test": "node --test '__tests__/**/*.test.js'",
+    "test:watch": "node --test --watch '__tests__/**/*.test.js'",
+    "lint": "eslint lib/ bin/"
   },
   "engines": {
     "node": ">=22"
   },
-  "keywords": [
-    "webmention",
-    "webmentions",
-    "indieweb"
-  ],
+  "keywords": ["webmention", "webmentions", "indieweb"],
   "author": "Remy Sharp (https://remysharp.com)",
   "contributors": [
     "Remy Sharp (https://remysharp.com)",
@@ -38,40 +37,15 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "cheerio": "^1.1.2",
-    "clui": "^0.3.6",
-    "follow-redirects": "^1.7.0",
-    "li": "^1.3.0",
-    "microformat-node": "^2.0.1",
+    "microformats-parser": "^1.4.2",
     "ms": "^2.1.2",
-    "rss-parser": "^3.7.0",
     "yargs": "^18.0.0"
   },
   "devDependencies": {
-    "@enhance/arc-plugin-enhance": "^6.2.3",
-    "@enhance/cli": "latest",
-    "@enhance/element": "^1.4.6",
-    "@enhance/styles-cribsheet": "^0.0.9",
-    "@enhance/types": "^0.6.1",
-    "@remy/envy": "^4.0.2",
-    "aws-sdk": "^2.1692.0",
-    "eslint": "^8.57.1",
-    "markdown-it-named-headings": "^1.1.0",
-    "markdown-it-task-lists": "^2.1.1",
-    "passport": "^0.4.0",
-    "passport-github2": "^0.1.11",
-    "tap": "^21.1.1"
+    "eslint": "^8.57.1"
   },
   "bugs": {
     "url": "https://github.com/aciccarello/wm/issues"
   },
-  "homepage": "https://github.com/aciccarello/wm#readme",
-  "directories": {
-    "lib": "lib"
-  },
-  "allowScripts": {
-    "esbuild@0.15.18": true,
-    "fsevents@2.3.3": true,
-    "leveldown@5.6.0": true
-  }
+  "homepage": "https://github.com/aciccarello/wm#readme"
 }

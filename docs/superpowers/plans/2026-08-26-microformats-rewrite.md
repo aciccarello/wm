@@ -2110,7 +2110,7 @@ Expected: no errors.
 
 ```bash
 node bin/wm.js --help
-node bin/wm.js https://www.ciccarello.me/ --feed-limit 2
+node bin/wm.js https://www.ciccarello.me/ --dry-run --feed-limit 2
 ```
 
 Expected: no crash, prints discovered endpoints or "0 found".
