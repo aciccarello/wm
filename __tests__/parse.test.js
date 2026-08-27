@@ -1,0 +1,91 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { parseEntries, getLatestPostDate } from '../lib/parse.js';
+
+const fixture = (name) =>
+  readFile(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+
+describe('parseEntries', () => {
+  it('extracts entries and links from an h-feed', async () => {
+    const html = await fixture('h-feed.html');
+    const entries = await parseEntries(html, 'https://example.com/');
+    assert.equal(entries.length, 2);
+    assert.ok(entries[0].links.includes('https://target1.com/page'));
+    assert.ok(entries[0].links.includes('https://target2.com/page'));
+    assert.ok(entries[1].links.includes('https://target3.com/page'));
+  });
+
+  it('respects feedLimit', async () => {
+    const html = await fixture('h-feed.html');
+    const entries = await parseEntries(html, 'https://example.com/', { feedLimit: 1 });
+    assert.equal(entries.length, 1);
+  });
+
+  it('fetches full entry page when entry has only a summary', async () => {
+    const html = await fixture('h-entry-summary.html');
+    const fullHtml = await fixture('h-entry-full.html');
+
+    // Inject mock fetchPage that returns the full entry HTML
+    const mockFetch = async () => ({ html: fullHtml, url: 'https://example.com/post/3' });
+    const entries = await parseEntries(html, 'https://example.com/', { _fetchPage: mockFetch });
+
+    assert.equal(entries.length, 1);
+    assert.ok(entries[0].links.includes('https://target4.com/page'));
+    // Should NOT include links from other entries on the fetched page
+    assert.ok(!entries[0].links.includes('https://target5.com/page'));
+  });
+
+  it('treats a bare h-entry page as a single-entry feed', async () => {
+    const html = await fixture('snarfed.html');
+    const entries = await parseEntries(html, 'https://snarfed.org/');
+    assert.ok(entries.length > 0);
+  });
+
+  it('extracts interaction property links (in-reply-to, like-of, etc)', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/post/5">Post</a>
+        <a class="u-in-reply-to" href="https://reply-target.com/post">reply</a>
+        <div class="e-content"><p>content</p></div>
+      </article>
+    </body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/');
+    assert.ok(entries[0].links.includes('https://reply-target.com/post'));
+  });
+
+  it('returns empty links array for an entry with no content and no u-url to fetch', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <span class="p-name">No URL entry</span>
+      </article>
+    </body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/');
+    assert.equal(entries.length, 1);
+    assert.deepEqual(entries[0].links, []);
+  });
+});
+
+describe('getLatestPostDate', () => {
+  it('returns the most recent dt-published date', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <time class="dt-published" datetime="2024-01-15">Jan 15</time>
+        </article>
+        <article class="h-entry">
+          <time class="dt-published" datetime="2024-01-10">Jan 10</time>
+        </article>
+      </div>
+    </body></html>`;
+    const date = await getLatestPostDate(html, 'https://example.com/');
+    assert.ok(date instanceof Date);
+    assert.equal(date.toISOString().slice(0, 10), '2024-01-15');
+  });
+
+  it('returns null when no dt-published found', async () => {
+    const html = `<!DOCTYPE html><html><body><p>no dates</p></body></html>`;
+    const date = await getLatestPostDate(html, 'https://example.com/');
+    assert.equal(date, null);
+  });
+});
