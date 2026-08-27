@@ -28,7 +28,7 @@ describe('sendWebmentions', () => {
         return new Response(feedHtml, { headers: { 'content-type': 'text/html' } });
       }
       return new Response(
-        `<html><head><link rel="webmention" href="https://wm.${new URL(url).hostname}/endpoint"></head></html>`,
+        `<html><body><link rel="webmention" href="https://wm.${new URL(url).hostname}/endpoint"></body></html>`,
         { headers: { 'content-type': 'text/html' } }
       );
     });
@@ -62,7 +62,7 @@ describe('sendWebmentions', () => {
         return new Response(html, {});
       }
       return new Response(
-        '<html><head><link rel="webmention" href="https://wm.external.com/wm"></head></html>',
+        '<html><body><link rel="webmention" href="https://wm.external.com/wm"></body></html>',
         {}
       );
     });
@@ -90,7 +90,7 @@ describe('sendWebmentions', () => {
 
     const mockFetch = t.mock.fn(async () =>
       new Response(
-        '<html><head><link rel="webmention" href="https://wm.test/wm"></head></html>',
+        '<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>',
         {}
       )
     );
@@ -124,7 +124,7 @@ describe('sendWebmentions', () => {
       if (opts?.method === 'POST') postCount++;
       if (url === 'https://example.com/post/1') return new Response(html, {});
       return new Response(
-        '<html><head><link rel="webmention" href="https://wm.test/wm"></head></html>',
+        '<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>',
         {}
       );
     });
