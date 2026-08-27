@@ -62,6 +62,6 @@ try {
   }
   console.log(`\n${count} webmention endpoint${count !== 1 ? 's' : ''} found.`);
 } catch (err) {
-  console.error(`Error: ${err.message}`);
+  console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
 }

@@ -29,7 +29,11 @@
   "engines": {
     "node": ">=22"
   },
-  "keywords": ["webmention", "webmentions", "indieweb"],
+  "keywords": [
+    "webmention",
+    "webmentions",
+    "indieweb"
+  ],
   "author": "Remy Sharp (https://remysharp.com)",
   "contributors": [
     "Remy Sharp (https://remysharp.com)",
@@ -42,7 +46,10 @@
     "yargs": "^18.0.0"
   },
   "devDependencies": {
-    "eslint": "^8.57.1"
+    "@types/node": "^26.4.0",
+    "@types/yargs": "^17.0.35",
+    "eslint": "^8.57.1",
+    "typescript": "^7.0.2"
   },
   "bugs": {
     "url": "https://github.com/aciccarello/wm/issues"
