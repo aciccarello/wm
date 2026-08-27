@@ -26,15 +26,15 @@ describe('Webmention (legacy class)', () => {
     globalThis.fetch = mockFetch;
 
     try {
+      const wm = new Webmention({ send: false });
       await new Promise((resolve, reject) => {
-        const wm = new Webmention({ send: false });
         wm.on('end', resolve);
         wm.on('error', reject);
         wm.fetch('https://example.com/post/1');
-      }).then(() => {}).catch(() => {});
+      });
 
-      // Just verify it doesn't throw and emits end
-      assert.ok(true);
+      assert.ok(Array.isArray(wm.endpoints));
+      assert.ok(Array.isArray(wm.mentions));
     } finally {
       globalThis.fetch = originalFetch;
     }
