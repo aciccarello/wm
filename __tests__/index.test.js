@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { sendWebmentions } from '../lib/index.js';
 
 const fixture = (name) =>
-  readFile(new URL(`../fixtures/${name}`, import.meta.url), 'utf8');
+  readFile(new URL(`fixtures/${name}`, import.meta.url), 'utf8');
 
 /**
  * Collects all values from an async generator into an array.
