@@ -1,125 +1,67 @@
 #!/usr/bin/env node
-/* eslint-disable no-process-exit */
-const pkg = require('../package.json');
-const opts = require('yargs')
-  .usage(
-    'Parse, discover and send webmentions\n\n$ $0 [ url | file ]\n\nversion: ' +
-      pkg.version
-  )
-  .boolean('version')
-  .describe('send', 'send webmention notifications')
-  .default('limit', 10)
-  .default('send', false)
-  .describe('limit', 'int: links to discover')
-  .describe(
-    'feed-limit',
-    'int: number of feed items to process (defaults to --limit)'
-  )
-  .describe('version')
-  .boolean('debug');
+import yargs from 'yargs';
+import { hideBin } from 'yargs/helpers';
+import { sendWebmentions } from '../lib/index.js';
+import { createRequire } from 'node:module';
 
-const argv = opts.argv;
+const require = createRequire(import.meta.url);
+const { version } = require('../package.json');
 
-if (argv.version) {
-  console.log(pkg.version);
-  process.exit(0);
-}
+const argv = yargs(hideBin(process.argv))
+  .usage('Usage: $0 <url> [options]')
+  .option('send', {
+    type: 'boolean',
+    default: false,
+    description: 'Actually send webmentions (default: dry run)',
+  })
+  .option('limit', {
+    type: 'number',
+    default: 10,
+    description: 'Max links per entry to check for endpoints',
+  })
+  .option('feed-limit', {
+    type: 'number',
+    description: 'Max number of feed entries to process',
+  })
+  .option('debug', {
+    type: 'boolean',
+    default: false,
+    description: 'Print debug output',
+  })
+  .version(version)
+  .help()
+  .parseSync();
 
-if (argv._.length == 0) {
-  opts.showHelp();
+const [url] = argv._;
+
+if (!url) {
+  console.error('Error: a URL or file path is required');
   process.exit(1);
 }
 
-const ui = require('clui');
-const Progress = ui.Progress;
-const progressBar = new Progress(20);
-const existsSync = require('fs').existsSync;
-const readFileSync = require('fs').readFileSync;
-const target = argv._[0];
-const Webmention = require('../shared/lib/webmention');
-
-const { limit, 'feed-limit': feedLimit, debug, send } = argv;
-const wm = new Webmention({
-  limit,
-  feedLimit: feedLimit !== undefined ? feedLimit : null,
-  send,
-});
-
-const clearLine = () => {
-  if (process.stdout.isTTY) {
-    process.stdout.clearLine();
-    process.stdout.cursorTo(0);
-  }
+const opts = {
+  limit: argv.limit,
+  feedLimit: argv['feed-limit'],
+  send: argv.send,
 };
 
-let todo = 0;
-let done = 0;
+let count = 0;
 
-if (debug) {
-  console.log('limit = ' + limit);
-  console.log('send = ' + send);
-}
-
-wm.on('error', (e) => console.error(e));
-wm.on('progress', (e) => {
-  const [[key, value]] = Object.entries(e);
-
-  if (key === 'endpoints') {
-    todo = value;
-  }
-
-  if (key === 'endpoints-resolved') {
-    done = value;
-  }
-
-  if (!debug && process.stdout.isTTY) {
-    clearLine();
-    process.stdout.write(progressBar.update(done, todo));
-  }
-
-  if (debug) {
-    console.log(
-      `${key} = ${value}${e.data ? ' ' + JSON.stringify(e.data) : ''}`
-    );
-  }
-});
-if (debug) wm.on('log', (e) => console.log(e));
-wm.on('endpoints', clearLine);
-if (!send) {
-  wm.on('endpoints', (res) => {
-    if (res.length === 0) {
-      if (wm.mentions.length) {
-        console.log(
-          'No webmention endpoints found on %s entries found (try increasing with --limit N)',
-          wm.mentions.length
-        );
-      } else {
-        console.log('No webmention endpoints found');
-      }
+try {
+  for await (const result of sendWebmentions(String(url), opts)) {
+    count++;
+    if (argv.debug) {
+      console.log(JSON.stringify(result));
+    } else if (result.sent) {
+      console.log(`✓ sent  ${result.source} → ${result.target}`);
+    } else if (result.error) {
+      console.log(`✗ error ${result.source} → ${result.target}: ${result.error.message}`);
+    } else {
+      console.log(`  found ${result.source} → ${result.target} (${result.endpoint})`);
     }
-
-    res.map((res) => {
-      console.log('source = ' + res.source);
-      console.log('target = ' + res.target);
-      console.log(`endpoint = ${res.endpoint.url} (${res.endpoint.type})`);
-      console.log('');
-    });
-  });
-}
-
-wm.on('sent', (res) => {
-  console.log('source   = ' + res.source);
-  console.log(`endpoint = ${res.endpoint.url} (${res.endpoint.type})`);
-  console.log('target   = ' + res.target);
-  console.log(`status   = ${res.status} ${res.status < 400 ? '✓' : '✗'}`); // ✖︎✓✔︎✗
-  if (res.error) console.log('error    = ' + res.error);
-  console.log('');
-});
-
-if (existsSync(target)) {
-  wm.load(readFileSync(argv._[0], 'utf8')).catch((e) => {
-    console.log('wm error', e.message);
-  });
-} else {
-  wm.fetch(target);
+  }
+  console.log(`\n${count} webmention endpoint${count !== 1 ? 's' : ''} found.`);
+} catch (err) {
+  console.error(`Error: ${err.message}`);
+  process.exit(1);
 }
