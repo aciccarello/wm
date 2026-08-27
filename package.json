@@ -1,6 +1,6 @@
 {
   "name": "@aciccarello/webmention",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "description": "Web Mentions sender",
   "main": "./shared/lib/webmention.js",
   "repository": {
