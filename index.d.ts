@@ -1,19 +1,51 @@
-interface Endpoint {
-  url: string;
-  type: 'webmention' | 'pingback';
-}
-
-interface WebMention {
+export interface WebmentionResult {
   source: string;
-  endpoint: Endpoint;
+  target: string;
+  endpoint: string;
+  status: number | null;
+  sent: boolean;
+  error: Error | null;
 }
 
-interface ProgressCallback {
-  (event: string, { type: string, value: number, data: any }): void;
+export interface SendWebmentionsOptions {
+  /** Max links per entry to check for endpoints. Default: 10 */
+  limit?: number;
+  /** Max feed entries to process. Default: unlimited */
+  feedLimit?: number;
+  /** If true, actually send webmentions. Default: false (dry run) */
+  send?: boolean;
+  /** Additional hostnames to skip during endpoint discovery */
+  ignoredHosts?: string[];
 }
 
-interface EndpointCallback {
-  (error: Error | null, endpoint: Endpoint?);
+/**
+ * Sends webmentions for all outbound links found in the h-feed or h-entry at the given URL.
+ * Yields a result object for each discovered webmention endpoint.
+ */
+export declare function sendWebmentions(
+  url: string,
+  opts?: SendWebmentionsOptions
+): AsyncGenerator<WebmentionResult>;
+
+export declare class Webmention {
+  mentions: Array<{ url: string; links: string[] }>;
+  endpoints: Array<{ source: string; target: string; endpoint: string }>;
+  url: string;
+
+  constructor(opts?: SendWebmentionsOptions);
+
+  /** Fetches the given URL and processes it. Emits events. */
+  fetch(url: string): void;
+
+  /** Processes raw HTML. Sets this.url from the first h-entry u-url. Emits events. */
+  load(html: string): void;
+
+  on(event: 'endpoints', listener: (endpoints: Array<{ source: string; target: string; endpoint: string }>) => void): this;
+  on(event: 'sent', listener: (result: WebmentionResult) => void): this;
+  on(event: 'progress', listener: (counts: Record<string, number>) => void): this;
+  on(event: 'error', listener: (err: Error) => void): this;
+  on(event: 'end', listener: () => void): this;
+  on(event: 'request', listener: (url: string) => void): this;
 }
 
-// type ProgressCallback = { type: string; value: number; data: any };
+export default Webmention;
