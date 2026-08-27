@@ -9,11 +9,12 @@ const rss = require('./rss/dom');
 const send = require('./send');
 
 class Webmention extends EventEmitter {
-  constructor({ limit = 10, send = false } = {}) {
+  constructor({ limit = 10, feedLimit = null, send = false } = {}) {
     super();
 
     this.url = null;
     this.limit = limit;
+    this.feedLimit = feedLimit !== null ? feedLimit : limit;
     this.send = send;
     this.__sending = false;
     this.mentions = [];
@@ -37,14 +38,14 @@ class Webmention extends EventEmitter {
   }
 
   async getLinksFromMicroformats({ html }) {
-    const res = await mf(html, this);
+    const res = await mf(html, { url: this.url, limit: this.feedLimit });
     const url = res.url;
     this.emit('progress', { entries: res.base.length });
     return links({ ...res, url });
   }
 
   async getLinksFromFeed({ xml }) {
-    const res = await rss(xml, this.limit);
+    const res = await rss(xml, this.feedLimit);
     this.url = res.url;
     this.emit('progress', { entries: res.rss.items.length });
 

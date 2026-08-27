@@ -10,7 +10,11 @@ const opts = require('yargs')
   .describe('send', 'send webmention notifications')
   .default('limit', 10)
   .default('send', false)
-  .describe('limit', 'int: entries to discover')
+  .describe('limit', 'int: links to discover')
+  .describe(
+    'feed-limit',
+    'int: number of feed items to process (defaults to --limit)'
+  )
   .describe('version')
   .boolean('debug');
 
@@ -34,8 +38,12 @@ const readFileSync = require('fs').readFileSync;
 const target = argv._[0];
 const Webmention = require('../shared/lib/webmention');
 
-const { limit, debug, send } = argv;
-const wm = new Webmention({ limit, send });
+const { limit, 'feed-limit': feedLimit, debug, send } = argv;
+const wm = new Webmention({
+  limit,
+  feedLimit: feedLimit !== undefined ? feedLimit : null,
+  send,
+});
 
 const clearLine = () => {
   if (process.stdout.isTTY) {
