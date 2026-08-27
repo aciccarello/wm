@@ -22,7 +22,7 @@
  * });
  */
 export function setupFetch(t, handler) {
-  return t.mock.method(globalThis, 'fetch', handler);
+  return t.mock.method(globalThis, 'fetch', handler).mock;
 }
 
 /**

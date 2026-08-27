@@ -1,9 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Webmention } from '../lib/index.js';
+import { setupFetch } from './helpers/fetch-mock.js';
 
 describe('Webmention (legacy class)', () => {
-  it('emits endpoints and end events when fetching', async () => {
+  it('emits endpoints and end events when fetching', async (t) => {
     const html = `<!DOCTYPE html><html><body>
       <article class="h-entry">
         <a class="u-url" href="https://example.com/post/1">Post</a>
@@ -11,33 +12,23 @@ describe('Webmention (legacy class)', () => {
       </article>
     </body></html>`;
 
-    let postCount = 0;
-    const mockFetch = async (url, opts) => {
-      if (opts?.method === 'POST') postCount++;
-      if (url === 'https://example.com/post/1') {
-        return new Response(html, {});
-      }
+    setupFetch(t, async (url, opts) => {
+      if (url === 'https://example.com/post/1') return new Response(html, {});
       return new Response(
-        '<html><head><link rel="webmention" href="https://wm.test/wm"></head></html>',
+        '<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>',
         {}
       );
-    };
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = mockFetch;
+    });
 
-    try {
-      const wm = new Webmention({ send: false });
-      await new Promise((resolve, reject) => {
-        wm.on('end', resolve);
-        wm.on('error', reject);
-        wm.fetch('https://example.com/post/1');
-      });
+    const wm = new Webmention({ send: false });
+    await new Promise((resolve, reject) => {
+      wm.on('end', resolve);
+      wm.on('error', reject);
+      wm.fetch('https://example.com/post/1');
+    });
 
-      assert.ok(Array.isArray(wm.endpoints));
-      assert.ok(Array.isArray(wm.mentions));
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
+    assert.ok(Array.isArray(wm.endpoints));
+    assert.ok(Array.isArray(wm.mentions));
   });
 
   it('load() processes raw HTML without fetching', async () => {

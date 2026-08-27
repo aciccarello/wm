@@ -1,30 +1,21 @@
-import { describe, it, mock, beforeEach } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { setupFetch } from './helpers/fetch-mock.js';
 
 describe('fetchPage', () => {
-  beforeEach(() => mock.restoreAll());
-
   it('fetches an HTTP URL and returns html and final url', async (t) => {
-    // Mock global fetch
-    const mockFetch = t.mock.fn(async () => ({
+    setupFetch(t, async () => ({
       ok: true,
       url: 'https://example.com/final',
       text: async () => '<html><body>hello</body></html>',
     }));
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = mockFetch;
-    try {
-      const { fetchPage } = await import('../lib/fetch.js');
-      const result = await fetchPage('https://example.com/');
-      assert.equal(result.html, '<html><body>hello</body></html>');
-      assert.equal(result.url, 'https://example.com/final');
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
+    const { fetchPage } = await import('../lib/fetch.js');
+    const result = await fetchPage('https://example.com/');
+    assert.equal(result.html, '<html><body>hello</body></html>');
+    assert.equal(result.url, 'https://example.com/final');
   });
 
   it('reads a local file when path starts with /', async () => {
-    // Write a temp file and read it
     const { writeFile, unlink } = await import('node:fs/promises');
     const { tmpdir } = await import('node:os');
     const { join } = await import('node:path');
@@ -54,20 +45,14 @@ describe('fetchPage', () => {
     }
   });
 
-  it('throws on HTTP error status', async () => {
-    const mockFetch = async () => ({
+  it('throws on HTTP error status', async (t) => {
+    setupFetch(t, async () => ({
       ok: false,
       status: 404,
       url: 'https://example.com/',
       text: async () => 'Not Found',
-    });
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = mockFetch;
-    try {
-      const { fetchPage } = await import('../lib/fetch.js');
-      await assert.rejects(() => fetchPage('https://example.com/404'), /404/);
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
+    }));
+    const { fetchPage } = await import('../lib/fetch.js');
+    await assert.rejects(() => fetchPage('https://example.com/404'), /404/);
   });
 });
