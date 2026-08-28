@@ -81,10 +81,12 @@ for await (const result of discoverAndSendWebmentions('https://yoursite.com/post
 | `send` | boolean | false | Send webmentions; false = dry run |
 | `limit` | number | 10 | Max outbound links per entry to check |
 | `feedLimit` | number | 10 | Max feed entries to process |
-| `since` | string | — | ISO 8601 date; filter entries by published date |
-| `ignoredHosts` | string[] | — | Additional hostnames to skip |
-| `allowLocal` | boolean | false | Allow localhost and private IPs |
-| `fetchWrapper` | function | — | Custom fetch implementation; useful for proxying in browser environments |
+| `since` | string | — | ISO 8601 date; only include entries published or updated after this date |
+| `ignoredHosts` | string[] | — | Additional hostnames to skip during endpoint discovery |
+| `allowLocal` | boolean | false | Allow discovery against localhost and private IPs |
+| `fetchWrapper` | function | — | Custom fetch implementation for all HTTP requests; useful for proxying in browser environments |
+| `html` | string | — | Pre-fetched HTML; if provided the `url` is used as the base URL and no source page fetch is made |
+| `log` | function | — | Callback for structured log events: `{ type: 'entry' \| 'endpoint:found' \| 'endpoint:none' \| 'send:error', ... }` |
 
 ### `discoverEndpoint(targetUrl, opts)` — single URL discovery
 
@@ -99,6 +101,14 @@ if (result) {
   console.log(result.endpoint); // 'https://webmention.example.com/endpoint'
 }
 ```
+
+**Options:**
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `ignoredHosts` | string[] | — | Hostnames to skip without fetching |
+| `allowLocal` | boolean | false | Allow discovery against localhost and private IPs |
+| `fetchWrapper` | function | — | Custom fetch implementation |
 
 ### `getLatestPostDate(html, url)` — find most recent published date
 
@@ -118,9 +128,9 @@ if (latest) {
 }
 ```
 
-### `sendWebmention(source, target, endpoint)` — single send
+### `sendWebmention(source, target, endpoint, opts)` — single send
 
-Sends one webmention via HTTP POST. Never throws — errors are returned in the result object.
+Sends one webmention via HTTP POST. Never throws — errors are returned in the result object. A 30-second timeout is applied by default.
 
 ```js
 import { sendWebmention } from '@aciccarello/webmention';
@@ -138,6 +148,13 @@ if (result.error) {
 }
 ```
 
+**Options:**
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `fetchWrapper` | function | — | Custom fetch implementation |
+| `timeoutMs` | number | 30000 | Request timeout in milliseconds |
+
 ### Legacy EventEmitter API
 
 For backward compatibility, the package also exports a `Webmention` class with an EventEmitter interface. The `sent` event emits `endpoint` as `{ url, type }` for compatibility with callers that used the original library.
@@ -154,6 +171,20 @@ wm.on('sent', (result) => {
 wm.on('end', () => console.log('done'));
 wm.fetch('https://yoursite.com/posts/all/');
 ```
+
+**Constructor options:** accepts the same options as `discoverAndSendWebmentions` except `html` and `log`. The `since` option is only applied when using `fetch()`, not `load()`.
+
+**Events:**
+
+| Event | Payload | Description |
+|-------|---------|-------------|
+| `endpoints` | `Array<{source, target, endpoint}>` | All discovered endpoints, emitted once at the end |
+| `sent` | `{source, target, endpoint: {url, type}, status, error}` | Each webmention sent (only when `send: true`) |
+| `log` | `{type, ...}` | Structured log events (entry found, endpoint discovery results) |
+| `progress` | `{'endpoints-resolved': number}` | Running count of endpoints discovered |
+| `error` | `Error` | Fatal error; processing stops |
+| `end` | — | Processing complete |
+| `request` | `string` | URL of the source page being processed |
 
 ## Browser usage
 
@@ -218,11 +249,14 @@ const { discoverAndSendWebmentions } = await import('@aciccarello/webmention');
 
 ### RSS/Atom feeds not supported
 
-This library only processes pages with microformats markup (`h-feed`, `h-entry`). If you were passing an RSS or Atom feed URL, switch to your site's HTML feed page instead.
+This library only processes pages with microformats markup (`h-feed`, `h-entry`). If you were passing an RSS or Atom feed URL, switch to your site's HTML feed page instead and ensure it and the post pages are correctly marked up (see [Required Microformats](#required-microformats)).
 
-### `sent` event endpoint shape
+### `sent` result shape
 
-The `sent` event's `endpoint` property is emitted as `{ url, type }` by the legacy class for backward compatibility with the original `@remy/webmention` package. In the new generator API (`discoverAndSendWebmentions`), `result.endpoint` is a plain string.
+If you continue using the legacy `Webmention` class, the `sent` event shape is unchanged — `result.endpoint` is still `{ url, type }`.
+
+If you migrate to the new `discoverAndSendWebmentions` generator, `result.endpoint` is a plain string (the endpoint URL directly) rather than an object.
+
 
 ## Required Microformats
 
@@ -299,22 +333,24 @@ Arbitrary `u-*` URL properties (e.g. `u-bridgy-fed`) are also sent webmentions.
 
 ### Why drop RSS support?
 
-Because parsing RSS is additional complexity.
+Because parsing RSS is additional complexity and included other libraries.
 Plus, when I used RSS for webmention sending in the past I kept finding there were URLs like syndication links that I kept forgetting to add to my RSS feed template.
-Sticking with h-feeds makes it easier to parse and easier to debug, and fewer ways for me to mess things up.
+Sticking with h-feeds makes it easier to parse, easier to debug, and gives fewer ways for me to mess things up.
 
 ### How can I use this with Netlify?
 
 You're in luck! This is my use case. See https://github.com/aciccarello/netlify-plugin-webmentions for instructions.
 
-### My site's microformats structure is not supported. Can you fix it?
+### My site's microformats structure is not supported. Can you fix the library?
 
-Possibly! I've been fairly opinionated about feed and h-entry parsing so ideally you'd improve your markup.
-But if you have a valid use case and it's not too much complexity I might add support.
+Possibly! I've been fairly opinionated about feed and h-entry parsing so ideally you'd "improve" your markup.
+But if you have a valid use case and it's not too much complexity I'm open to suggestions.
 
 ### Can you add X feature?
 
-Possibly! But as a heads up, my goal is simplicity, NOT to add all possible features so your request may get rejected.
+Possibly! But as a heads up, my goal is simplicity, NOT to add all possible features. 
+Your request may get rejected.
+It's not personal.
 In general, if a new dependency is needed I will probably decline.
 
 ### Are PRs welcome?
@@ -323,8 +359,8 @@ Yes! Please be sure to include appropriate tests and a full explanation of your 
 
 ### What is with the legacy API?
 
-That API is to make it somewhat easier to migrate from the [original library](https://github.com/remy/wm).
-But support hasn't been well tested and it may be removed in some future release (undecided).
+That API is to make it somewhat easier to migrate from the [original library](https://github.com/remy/wm) which had an event emitter architecture.
+But support hasn't been fully tested and it may be removed in some future release (undecided).
 
 ### Did you use AI to write this?
 
