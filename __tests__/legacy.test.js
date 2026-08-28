@@ -63,8 +63,13 @@ describe('Webmention (legacy class)', () => {
 
     // load() must not fetch the source page — it's provided as a string.
     // It should still fetch target pages to discover endpoints.
-    const mock = setupFetch(t, async () =>
-      new Response('<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>', {})
+    const mock = setupFetch(
+      t,
+      async () =>
+        new Response(
+          '<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>',
+          {}
+        )
     );
 
     const wm = new Webmention({ send: false });
@@ -79,8 +84,14 @@ describe('Webmention (legacy class)', () => {
     assert.equal(wm.endpoints[0].target, 'https://target.com/page');
     assert.equal(wm.endpoints[0].endpoint, 'https://wm.test/wm');
     // Confirm no fetch was made for the source URL itself
-    const sourceFetches = mock.calls.filter(({ arguments: [url] }) => url === 'https://example.com/post/1');
-    assert.equal(sourceFetches.length, 0, 'load() should not fetch the source URL');
+    const sourceFetches = mock.calls.filter(
+      ({ arguments: [url] }) => url === 'https://example.com/post/1'
+    );
+    assert.equal(
+      sourceFetches.length,
+      0,
+      'load() should not fetch the source URL'
+    );
   });
 
   it('emits structured log events with a type property during fetch processing', async (t) => {
@@ -110,8 +121,12 @@ describe('Webmention (legacy class)', () => {
     });
 
     assert.ok(logEvents.length > 0, 'should emit at least one log event');
-    assert.ok(logEvents.every((e) => typeof e === 'object' && typeof e.type === 'string'),
-      'each log event should have a type string');
+    assert.ok(
+      logEvents.every(
+        (e) => typeof e === 'object' && typeof e.type === 'string'
+      ),
+      'each log event should have a type string'
+    );
   });
 
   it('load() with HTML containing no h-entry emits end without error', async () => {

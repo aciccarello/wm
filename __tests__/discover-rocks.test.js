@@ -8,7 +8,9 @@ const BASE = 'https://webmention.rocks';
 describe('webmention.rocks test 1: HTTP Link header, unquoted rel, relative URL', () => {
   it('discovers endpoint from relative URL in Link header', async () => {
     const result = await discoverEndpoint(`${BASE}/test/1`, {
-      fetchWrapper: mockResponseFetch({ headers: { link: '</test/1/webmention>; rel=webmention' } }),
+      fetchWrapper: mockResponseFetch({
+        headers: { link: '</test/1/webmention>; rel=webmention' },
+      }),
     });
     assert.ok(result, 'expected a result');
     assert.equal(result.endpoint, `${BASE}/test/1/webmention`);
@@ -18,7 +20,9 @@ describe('webmention.rocks test 1: HTTP Link header, unquoted rel, relative URL'
 describe('webmention.rocks test 2: HTTP Link header, unquoted rel, absolute URL', () => {
   it('discovers endpoint from absolute URL in Link header', async () => {
     const result = await discoverEndpoint(`${BASE}/test/2`, {
-      fetchWrapper: mockResponseFetch({ headers: { link: `<${BASE}/test/2/webmention>; rel=webmention` } }),
+      fetchWrapper: mockResponseFetch({
+        headers: { link: `<${BASE}/test/2/webmention>; rel=webmention` },
+      }),
     });
     assert.ok(result, 'expected a result');
     assert.equal(result.endpoint, `${BASE}/test/2/webmention`);
@@ -82,7 +86,9 @@ describe('webmention.rocks test 7: HTTP Link header with strange casing (LinK)',
     // The Fetch API normalises header names to lowercase before .get() is called.
     // Our mock also normalises via name.toLowerCase(), so this tests the same path.
     const result = await discoverEndpoint(`${BASE}/test/7`, {
-      fetchWrapper: mockResponseFetch({ headers: { link: `<${BASE}/test/7/webmention>; rel=webmention` } }),
+      fetchWrapper: mockResponseFetch({
+        headers: { link: `<${BASE}/test/7/webmention>; rel=webmention` },
+      }),
     });
     assert.ok(result, 'expected a result');
     assert.equal(result.endpoint, `${BASE}/test/7/webmention`);
@@ -92,7 +98,9 @@ describe('webmention.rocks test 7: HTTP Link header with strange casing (LinK)',
 describe('webmention.rocks test 8: HTTP Link header, quoted rel', () => {
   it('discovers endpoint when rel value is quoted in Link header', async () => {
     const result = await discoverEndpoint(`${BASE}/test/8`, {
-      fetchWrapper: mockResponseFetch({ headers: { link: `<${BASE}/test/8/webmention>; rel="webmention"` } }),
+      fetchWrapper: mockResponseFetch({
+        headers: { link: `<${BASE}/test/8/webmention>; rel="webmention"` },
+      }),
     });
     assert.ok(result, 'expected a result');
     assert.equal(result.endpoint, `${BASE}/test/8/webmention`);
@@ -115,7 +123,11 @@ describe('webmention.rocks test 9: Multiple rel values on a <link> tag', () => {
 describe('webmention.rocks test 10: Multiple rel values on a Link header', () => {
   it('discovers endpoint when Link header rel has multiple space-separated values', async () => {
     const result = await discoverEndpoint(`${BASE}/test/10`, {
-      fetchWrapper: mockResponseFetch({ headers: { link: `<${BASE}/test/10/webmention>; rel="webmention somethingelse"` } }),
+      fetchWrapper: mockResponseFetch({
+        headers: {
+          link: `<${BASE}/test/10/webmention>; rel="webmention somethingelse"`,
+        },
+      }),
     });
     assert.ok(result, 'expected a result');
     assert.equal(result.endpoint, `${BASE}/test/10/webmention`);
@@ -316,15 +328,24 @@ describe('webmention.rocks test 22: Webmention endpoint is relative to the path'
 });
 
 describe('webmention.rocks test 23: Redirect target with relative endpoint (integration)', () => {
-  it('follows redirect and resolves relative endpoint against final URL', { timeout: 10000, skip: process.env.CI ? 'skipped in CI' : false }, async () => {
-    // This test hits the live webmention.rocks site.
-    // The URL redirects; the final page advertises a relative webmention endpoint.
-    // Native fetch follows the redirect and response.url is the final URL.
-    // The endpoint URL changes per request (one-time keys), so we only assert non-null.
-    // Skipped in CI (set CI=true) to avoid flakiness from network unavailability.
-    const result = await discoverEndpoint(`${BASE}/test/23/page`);
-    assert.ok(result, 'expected a non-null result from live webmention.rocks test 23');
-    assert.ok(typeof result.endpoint === 'string' && result.endpoint.length > 0,
-      'expected a non-empty endpoint URL');
-  });
+  it(
+    'follows redirect and resolves relative endpoint against final URL',
+    { timeout: 10000, skip: process.env.CI ? 'skipped in CI' : false },
+    async () => {
+      // This test hits the live webmention.rocks site.
+      // The URL redirects; the final page advertises a relative webmention endpoint.
+      // Native fetch follows the redirect and response.url is the final URL.
+      // The endpoint URL changes per request (one-time keys), so we only assert non-null.
+      // Skipped in CI (set CI=true) to avoid flakiness from network unavailability.
+      const result = await discoverEndpoint(`${BASE}/test/23/page`);
+      assert.ok(
+        result,
+        'expected a non-null result from live webmention.rocks test 23'
+      );
+      assert.ok(
+        typeof result.endpoint === 'string' && result.endpoint.length > 0,
+        'expected a non-empty endpoint URL'
+      );
+    }
+  );
 });

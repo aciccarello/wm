@@ -10,11 +10,18 @@ const execFileAsync = promisify(execFile);
 describe('CJS legacy wrapper', () => {
   it('can be require()d and returns a Webmention class', () => {
     const Webmention = require('../lib/index.cjs');
-    assert.equal(typeof Webmention, 'function', 'default export should be a constructor');
+    assert.equal(
+      typeof Webmention,
+      'function',
+      'default export should be a constructor'
+    );
     const wm = new Webmention({ send: false });
     assert.ok(typeof wm.fetch === 'function', 'instance should have fetch()');
     assert.ok(typeof wm.load === 'function', 'instance should have load()');
-    assert.ok(typeof wm.on === 'function', 'instance should be an EventEmitter');
+    assert.ok(
+      typeof wm.on === 'function',
+      'instance should be an EventEmitter'
+    );
   });
 
   it('emits a DEP_WEBMENTION_CJS deprecation warning when require()d', async () => {
@@ -26,10 +33,16 @@ describe('CJS legacy wrapper', () => {
       require(${JSON.stringify(new URL('../lib/index.cjs', import.meta.url).pathname)});
       setTimeout(() => process.exit(1), 500);
     `;
-    const { status } = await execFileAsync('node', ['--eval', script], { encoding: 'utf8' })
+    const { status } = await execFileAsync('node', ['--eval', script], {
+      encoding: 'utf8',
+    })
       .then(() => ({ status: 0 }))
       .catch((e) => ({ status: e.code }));
-    assert.equal(status, 0, 'DEP_WEBMENTION_CJS warning should be emitted on require()');
+    assert.equal(
+      status,
+      0,
+      'DEP_WEBMENTION_CJS warning should be emitted on require()'
+    );
   });
 
   it('named Webmention export also works', () => {

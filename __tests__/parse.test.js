@@ -18,7 +18,9 @@ describe('parseEntries', () => {
 
   it('respects feedLimit', async () => {
     const html = await fixture('h-feed.html');
-    const entries = await parseEntries(html, 'https://example.com/', { feedLimit: 1 });
+    const entries = await parseEntries(html, 'https://example.com/', {
+      feedLimit: 1,
+    });
     assert.equal(entries.length, 1);
   });
 
@@ -37,7 +39,9 @@ describe('parseEntries', () => {
         </article>
       </div>
     </body></html>`;
-    const entries = await parseEntries(html, 'https://example.com/', { since: '2024-02-01T00:00:00Z' });
+    const entries = await parseEntries(html, 'https://example.com/', {
+      since: '2024-02-01T00:00:00Z',
+    });
     assert.equal(entries.length, 1);
     assert.equal(entries[0].url, 'https://example.com/post/new');
   });
@@ -52,7 +56,9 @@ describe('parseEntries', () => {
         </article>
       </div>
     </body></html>`;
-    const entries = await parseEntries(html, 'https://example.com/', { since: '2024-02-01T00:00:00Z' });
+    const entries = await parseEntries(html, 'https://example.com/', {
+      since: '2024-02-01T00:00:00Z',
+    });
     assert.equal(entries.length, 0);
   });
 
@@ -72,10 +78,15 @@ describe('parseEntries', () => {
         </article>
       </div>
     </body></html>`;
-    const entries = await parseEntries(html, 'https://example.com/', { since: '2024-02-01T00:00:00Z' });
+    const entries = await parseEntries(html, 'https://example.com/', {
+      since: '2024-02-01T00:00:00Z',
+    });
     assert.equal(entries.length, 1);
-    assert.equal(entries[0].url, 'https://example.com/post/updated',
-      'entry updated after since should be included even if published before');
+    assert.equal(
+      entries[0].url,
+      'https://example.com/post/updated',
+      'entry updated after since should be included even if published before'
+    );
   });
 
   it('includes entries where either published or updated is after the since date', async () => {
@@ -99,10 +110,16 @@ describe('parseEntries', () => {
         </article>
       </div>
     </body></html>`;
-    const entries = await parseEntries(html, 'https://example.com/', { since: '2024-02-01T00:00:00Z' });
+    const entries = await parseEntries(html, 'https://example.com/', {
+      since: '2024-02-01T00:00:00Z',
+    });
     assert.equal(entries.length, 2);
-    assert.ok(entries.some((e) => e.url === 'https://example.com/post/new-published'));
-    assert.ok(entries.some((e) => e.url === 'https://example.com/post/old-updated'));
+    assert.ok(
+      entries.some((e) => e.url === 'https://example.com/post/new-published')
+    );
+    assert.ok(
+      entries.some((e) => e.url === 'https://example.com/post/old-updated')
+    );
   });
 
   it('includes all entries when since is not provided', async () => {
@@ -151,7 +168,10 @@ describe('parseEntries', () => {
       feedLimit: 2,
     });
     assert.equal(entries.length, 2, 'both new entries should be returned');
-    assert.ok(entries.every((e) => e.url.includes('new')), 'old entry should be excluded');
+    assert.ok(
+      entries.every((e) => e.url.includes('new')),
+      'old entry should be excluded'
+    );
   });
 
   it('fetches full entry page when entry has only a summary', async () => {
@@ -160,7 +180,10 @@ describe('parseEntries', () => {
 
     // Inject fetchWrapper that returns the full entry HTML
     const entries = await parseEntries(html, 'https://example.com/', {
-      fetchWrapper: mockResponseFetch({ body: fullHtml, url: 'https://example.com/post/3' }),
+      fetchWrapper: mockResponseFetch({
+        body: fullHtml,
+        url: 'https://example.com/post/3',
+      }),
     });
 
     assert.equal(entries.length, 1);
@@ -187,7 +210,10 @@ describe('parseEntries', () => {
       </div>
     </body></html>`;
     const entries = await parseEntries(summaryHtml, 'https://example.com/', {
-      fetchWrapper: mockResponseFetch({ body: fullPageHtml, url: 'https://example.com/post/9' }),
+      fetchWrapper: mockResponseFetch({
+        body: fullPageHtml,
+        url: 'https://example.com/post/9',
+      }),
     });
     assert.equal(entries.length, 1);
     assert.ok(entries[0].links.includes('https://target9.com/page'));
@@ -256,8 +282,10 @@ describe('parseEntries', () => {
     </body></html>`;
     const entries = await parseEntries(html, 'https://example.com/read/1');
     assert.equal(entries.length, 1);
-    assert.ok(entries[0].links.includes('https://book.example.com/isbn/123'),
-      'u-read-of link should be extracted even without e-content');
+    assert.ok(
+      entries[0].links.includes('https://book.example.com/isbn/123'),
+      'u-read-of link should be extracted even without e-content'
+    );
   });
 
   it('treats h-recipe the same as h-entry on a single-post page', async () => {
@@ -267,7 +295,10 @@ describe('parseEntries', () => {
         <div class="e-content"><a href="https://source.com/original">original</a></div>
       </article>
     </body></html>`;
-    const entries = await parseEntries(html, 'https://example.com/recipes/tacos');
+    const entries = await parseEntries(
+      html,
+      'https://example.com/recipes/tacos'
+    );
     assert.equal(entries.length, 1);
     assert.ok(entries[0].links.includes('https://source.com/original'));
   });
@@ -306,9 +337,12 @@ describe('parseEntries', () => {
     // The feed entries have only p-summary, so parseEntries fetches each entry's full page.
     // fetchWrapper is injected to serve the local fixtures instead of making real network calls.
     const entryFixtures = {
-      [`${BASE}/posts/2026/08/27/good-idea-problems/`]: 'ciccarello-good-idea-problems.html',
-      [`${BASE}/posts/2026/08/27/omnibear-wp-fix/`]: 'ciccarello-omnibear-wp-fix.html',
-      [`${BASE}/posts/2026/08/26/supergirl-surf/`]: 'ciccarello-supergirl-surf.html',
+      [`${BASE}/posts/2026/08/27/good-idea-problems/`]:
+        'ciccarello-good-idea-problems.html',
+      [`${BASE}/posts/2026/08/27/omnibear-wp-fix/`]:
+        'ciccarello-omnibear-wp-fix.html',
+      [`${BASE}/posts/2026/08/26/supergirl-surf/`]:
+        'ciccarello-supergirl-surf.html',
       [`${BASE}/posts/2026/08/25/2f0bd/`]: 'ciccarello-2f0bd.html',
     };
     const fetchWrapper = async (url) => {
@@ -316,12 +350,22 @@ describe('parseEntries', () => {
       return mockResponseFetch({ body: html, url })(url);
     };
 
-    const entries = await parseEntries(feedHtml, feedUrl, { feedLimit: 4, fetchWrapper });
+    const entries = await parseEntries(feedHtml, feedUrl, {
+      feedLimit: 4,
+      fetchWrapper,
+    });
 
-    assert.equal(entries.length, 4, 'feedLimit: 4 should produce exactly 4 entries');
+    assert.equal(
+      entries.length,
+      4,
+      'feedLimit: 4 should produce exactly 4 entries'
+    );
 
     // Verify the first 4 entry URLs match the fixture snapshot
-    assert.equal(entries[0].url, `${BASE}/posts/2026/08/27/good-idea-problems/`);
+    assert.equal(
+      entries[0].url,
+      `${BASE}/posts/2026/08/27/good-idea-problems/`
+    );
     assert.equal(entries[1].url, `${BASE}/posts/2026/08/27/omnibear-wp-fix/`);
     assert.equal(entries[2].url, `${BASE}/posts/2026/08/26/supergirl-surf/`);
     assert.equal(entries[3].url, `${BASE}/posts/2026/08/25/2f0bd/`);
@@ -329,13 +373,20 @@ describe('parseEntries', () => {
     // Verify links extracted from real microformats markup in each entry fixture
     // Entry 1: no links in e-content but has u-bridgy-fed and u-octothorpe properties
     assert.ok(entries[0].links.includes('https://fed.brid.gy/'));
-    assert.ok(!entries[0].links.some((l) => l.startsWith('https://www.ciccarello.me')), 'self-links should not appear');
+    assert.ok(
+      !entries[0].links.some((l) => l.startsWith('https://www.ciccarello.me')),
+      'self-links should not appear'
+    );
     // Entry 2: links to jacobandersen.dev from e-content
     assert.ok(entries[1].links.includes('https://jacobandersen.dev/'));
     // Entry 3: links to the Supergirl Surf Pro contest page
-    assert.ok(entries[2].links.includes('https://supergirlsurfpro.com/surf-contest/'));
+    assert.ok(
+      entries[2].links.includes('https://supergirlsurfpro.com/surf-contest/')
+    );
     // Entry 4: in-reply-to artlung.com post (interaction property link)
-    assert.ok(entries[3].links.includes('https://artlung.com/blog/2026/08/24/chomp/'));
+    assert.ok(
+      entries[3].links.includes('https://artlung.com/blog/2026/08/24/chomp/')
+    );
   });
 
   it('returns empty links (not an error) when fetching a summary entry page fails', async () => {
@@ -349,7 +400,9 @@ describe('parseEntries', () => {
       </div>
     </body></html>`;
     const entries = await parseEntries(html, 'https://example.com/', {
-      fetchWrapper: async () => { throw new Error('network error'); },
+      fetchWrapper: async () => {
+        throw new Error('network error');
+      },
     });
     assert.equal(entries.length, 1);
     assert.deepEqual(entries[0].links, []);
@@ -365,7 +418,11 @@ describe('parseEntries', () => {
     // The entry has no u-url, so it won't match the page URL filter on a no-feed page.
     // It should return 0 entries.
     const entries = await parseEntries(html, 'https://example.com/post/1');
-    assert.equal(entries.length, 0, 'entry with no u-url cannot match page URL, yields no entries');
+    assert.equal(
+      entries.length,
+      0,
+      'entry with no u-url cannot match page URL, yields no entries'
+    );
   });
 
   it('finds matching entry when fetched page u-url has a trailing slash added by redirect', async () => {
@@ -390,11 +447,16 @@ describe('parseEntries', () => {
 
     // fetchWrapper returns the redirected URL with trailing slash
     const entries = await parseEntries(html, 'https://example.com/', {
-      fetchWrapper: mockResponseFetch({ body: fullHtml, url: 'https://example.com/post/1/' }),
+      fetchWrapper: mockResponseFetch({
+        body: fullHtml,
+        url: 'https://example.com/post/1/',
+      }),
     });
     assert.equal(entries.length, 1);
-    assert.ok(entries[0].links.includes('https://target.com/page'),
-      'should extract links despite trailing slash redirect');
+    assert.ok(
+      entries[0].links.includes('https://target.com/page'),
+      'should extract links despite trailing slash redirect'
+    );
   });
 });
 
@@ -435,7 +497,10 @@ describe('getLatestPostDate', () => {
     const date = await getLatestPostDate(html, 'https://example.com/');
     assert.ok(date instanceof Date);
     // Should return the published date, not the later updated date
-    assert.equal(date.toISOString().slice(0, 10), '2024-01-10',
-      'getLatestPostDate reads dt-published only, not dt-updated');
+    assert.equal(
+      date.toISOString().slice(0, 10),
+      '2024-01-10',
+      'getLatestPostDate reads dt-published only, not dt-updated'
+    );
   });
 });

@@ -14,7 +14,10 @@ describe('bin/wm.js CLI', () => {
     const { stdout, stderr } = await execFileAsync('node', [CLI, '--help']);
     assert.ok(stdout.includes('--send'), '--send flag should appear in help');
     assert.ok(stdout.includes('--limit'), '--limit flag should appear in help');
-    assert.ok(stdout.includes('--feed-limit'), '--feed-limit flag should appear in help');
+    assert.ok(
+      stdout.includes('--feed-limit'),
+      '--feed-limit flag should appear in help'
+    );
     assert.ok(stdout.includes('--since'), '--since flag should appear in help');
     assert.equal(stderr, '');
   });
@@ -25,23 +28,33 @@ describe('bin/wm.js CLI', () => {
       assert.fail('should have exited with non-zero code');
     } catch (err) {
       assert.equal(err.code, 1);
-      assert.ok(err.stderr.includes('required') || err.stdout.includes('required') || err.stderr.includes('URL'),
-        'should print an error about missing URL');
+      assert.ok(
+        err.stderr.includes('required') ||
+          err.stdout.includes('required') ||
+          err.stderr.includes('URL'),
+        'should print an error about missing URL'
+      );
     }
   });
 
   it('processes a local HTML file and prints a summary line', async () => {
     // Use a page with no external links so no network discovery is attempted.
     const tmpHtml = join(tmpdir(), 'wm-cli-test.html');
-    await writeFile(tmpHtml, `<!DOCTYPE html><html><body>
+    await writeFile(
+      tmpHtml,
+      `<!DOCTYPE html><html><body>
       <article class="h-entry">
         <a class="u-url" href="https://example.com/post/1">Post</a>
         <div class="e-content"><p>no external links</p></div>
       </article>
-    </body></html>`);
+    </body></html>`
+    );
     try {
       const { stdout } = await execFileAsync('node', [CLI, tmpHtml]);
-      assert.ok(stdout.includes('webmention endpoint'), 'should print endpoint summary line');
+      assert.ok(
+        stdout.includes('webmention endpoint'),
+        'should print endpoint summary line'
+      );
     } finally {
       await unlink(tmpHtml);
     }

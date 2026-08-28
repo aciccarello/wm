@@ -24,14 +24,18 @@ describe('discoverAndSendWebmentions', () => {
     const feedHtml = await fixture('h-feed.html');
     setupFetch(t, async (url) => {
       if (url === 'https://example.com/feed') {
-        return new Response(feedHtml, { headers: { 'content-type': 'text/html' } });
+        return new Response(feedHtml, {
+          headers: { 'content-type': 'text/html' },
+        });
       }
       return new Response(
         `<html><body><link rel="webmention" href="https://wm.${new URL(url).hostname}/endpoint"></body></html>`,
         { headers: { 'content-type': 'text/html' } }
       );
     });
-    const results = await collect(discoverAndSendWebmentions('https://example.com/feed'));
+    const results = await collect(
+      discoverAndSendWebmentions('https://example.com/feed')
+    );
     // h-feed fixture has 2 entries with 3 external links total
     assert.equal(results.length, 3);
     assert.ok(results.every((r) => r.endpoint && r.source && r.target));
@@ -64,7 +68,9 @@ describe('discoverAndSendWebmentions', () => {
         {}
       );
     });
-    const results = await collect(discoverAndSendWebmentions('https://example.com/feed'));
+    const results = await collect(
+      discoverAndSendWebmentions('https://example.com/feed')
+    );
     assert.ok(results.every((r) => !r.target.includes('example.com')));
   });
 
@@ -87,7 +93,9 @@ describe('discoverAndSendWebmentions', () => {
         {}
       );
     });
-    const results = await collect(discoverAndSendWebmentions('https://example.com/post/1', { limit: 2 }));
+    const results = await collect(
+      discoverAndSendWebmentions('https://example.com/post/1', { limit: 2 })
+    );
     // Entry has 3 links but limit is 2, so at most 2 results
     assert.equal(results.length, 2);
   });
@@ -108,7 +116,9 @@ describe('discoverAndSendWebmentions', () => {
       );
     });
     await collect(discoverAndSendWebmentions('https://example.com/post/1'));
-    const postCalls = mock.calls.filter(({ arguments: [, opts] }) => opts?.method === 'POST');
+    const postCalls = mock.calls.filter(
+      ({ arguments: [, opts] }) => opts?.method === 'POST'
+    );
     assert.equal(postCalls.length, 0);
   });
 
@@ -136,11 +146,19 @@ describe('discoverAndSendWebmentions', () => {
       );
     });
 
-    const results = await collect(discoverAndSendWebmentions('https://example.com/feed', { since: '2024-02-01T00:00:00Z' }));
-    assert.ok(results.every((r) => r.source === 'https://example.com/post/new'),
-      'only new post should be the source');
-    assert.ok(!results.some((r) => r.source === 'https://example.com/post/old'),
-      'old post should be filtered out');
+    const results = await collect(
+      discoverAndSendWebmentions('https://example.com/feed', {
+        since: '2024-02-01T00:00:00Z',
+      })
+    );
+    assert.ok(
+      results.every((r) => r.source === 'https://example.com/post/new'),
+      'only new post should be the source'
+    );
+    assert.ok(
+      !results.some((r) => r.source === 'https://example.com/post/old'),
+      'old post should be filtered out'
+    );
   });
 
   it('sends webmentions and reports sent=true when send:true', async (t) => {
@@ -160,11 +178,22 @@ describe('discoverAndSendWebmentions', () => {
       );
     });
 
-    const results = await collect(discoverAndSendWebmentions('https://example.com/post/1', { send: true }));
+    const results = await collect(
+      discoverAndSendWebmentions('https://example.com/post/1', { send: true })
+    );
     assert.ok(results.length > 0, 'should yield at least one result');
-    assert.ok(results.every((r) => r.sent === true), 'all results should be marked sent');
-    assert.ok(results.every((r) => r.status === 202), 'status should be 202');
-    assert.ok(results.every((r) => r.error === null), 'no errors');
+    assert.ok(
+      results.every((r) => r.sent === true),
+      'all results should be marked sent'
+    );
+    assert.ok(
+      results.every((r) => r.status === 202),
+      'status should be 202'
+    );
+    assert.ok(
+      results.every((r) => r.error === null),
+      'no errors'
+    );
   });
 
   it('reports sent=false and error when the endpoint returns an error status', async (t) => {
@@ -184,10 +213,18 @@ describe('discoverAndSendWebmentions', () => {
       );
     });
 
-    const results = await collect(discoverAndSendWebmentions('https://example.com/post/1', { send: true }));
+    const results = await collect(
+      discoverAndSendWebmentions('https://example.com/post/1', { send: true })
+    );
     assert.ok(results.length > 0);
-    assert.ok(results.every((r) => r.sent === false), 'sent should be false on error');
-    assert.ok(results.every((r) => r.error instanceof Error), 'error should be set');
+    assert.ok(
+      results.every((r) => r.sent === false),
+      'sent should be false on error'
+    );
+    assert.ok(
+      results.every((r) => r.error instanceof Error),
+      'error should be set'
+    );
   });
 
   it('calls log callback with entry and endpoint events', async (t) => {
@@ -209,13 +246,18 @@ describe('discoverAndSendWebmentions', () => {
     });
 
     const logEvents = [];
-    await collect(discoverAndSendWebmentions('https://example.com/feed', {
-      log: (event) => logEvents.push(event),
-    }));
+    await collect(
+      discoverAndSendWebmentions('https://example.com/feed', {
+        log: (event) => logEvents.push(event),
+      })
+    );
 
     const types = logEvents.map((e) => e.type);
     assert.ok(types.includes('entry'), 'should log each entry processed');
-    assert.ok(types.includes('endpoint:found'), 'should log when endpoint is discovered');
+    assert.ok(
+      types.includes('endpoint:found'),
+      'should log when endpoint is discovered'
+    );
 
     const entryEvent = logEvents.find((e) => e.type === 'entry');
     assert.equal(entryEvent.url, 'https://example.com/post/1');
@@ -239,9 +281,11 @@ describe('discoverAndSendWebmentions', () => {
     });
 
     const logEvents = [];
-    await collect(discoverAndSendWebmentions('https://example.com/post/2', {
-      log: (event) => logEvents.push(event),
-    }));
+    await collect(
+      discoverAndSendWebmentions('https://example.com/post/2', {
+        log: (event) => logEvents.push(event),
+      })
+    );
 
     const noneEvent = logEvents.find((e) => e.type === 'endpoint:none');
     assert.ok(noneEvent, 'should log when no endpoint is found');
@@ -249,7 +293,9 @@ describe('discoverAndSendWebmentions', () => {
   });
 
   it('throws when the initial source page fetch fails', async (t) => {
-    setupFetch(t, async () => { throw new Error('network error'); });
+    setupFetch(t, async () => {
+      throw new Error('network error');
+    });
     await assert.rejects(
       () => collect(discoverAndSendWebmentions('https://example.com/feed')),
       /network error/,
@@ -271,12 +317,19 @@ describe('discoverAndSendWebmentions', () => {
 
     setupFetch(t, async (url) => {
       if (url === 'https://example.com/post/1') return new Response(html, {});
-      return new Response('<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>', {});
+      return new Response(
+        '<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>',
+        {}
+      );
     });
 
-    const results = await collect(discoverAndSendWebmentions('https://example.com/post/1'));
-    assert.ok(results.every((r) => !r.target.toLowerCase().includes('example.com')),
-      'uppercase self-links should be filtered');
+    const results = await collect(
+      discoverAndSendWebmentions('https://example.com/post/1')
+    );
+    assert.ok(
+      results.every((r) => !r.target.toLowerCase().includes('example.com')),
+      'uppercase self-links should be filtered'
+    );
   });
 
   it('emits send:error log event when the endpoint returns an error', async (t) => {
@@ -290,14 +343,19 @@ describe('discoverAndSendWebmentions', () => {
     setupFetch(t, async (url, opts) => {
       if (url === 'https://example.com/post/1') return new Response(html, {});
       if (opts?.method === 'POST') return new Response('', { status: 500 });
-      return new Response('<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>', {});
+      return new Response(
+        '<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>',
+        {}
+      );
     });
 
     const logEvents = [];
-    const results = await collect(discoverAndSendWebmentions('https://example.com/post/1', {
-      send: true,
-      log: (e) => logEvents.push(e),
-    }));
+    const results = await collect(
+      discoverAndSendWebmentions('https://example.com/post/1', {
+        send: true,
+        log: (e) => logEvents.push(e),
+      })
+    );
 
     const sendError = logEvents.find((e) => e.type === 'send:error');
     assert.ok(sendError, 'should emit send:error log event on send failure');
@@ -319,17 +377,28 @@ describe('discoverAndSendWebmentions', () => {
       fetchedUrls.push(url);
       if (url === 'https://example.com/post/1') return new Response(html, {});
       if (opts?.method === 'POST') return new Response('', { status: 202 });
-      return new Response('<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>', {});
+      return new Response(
+        '<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>',
+        {}
+      );
     };
 
-    const results = await collect(discoverAndSendWebmentions('https://example.com/post/1', {
-      send: true,
-      fetchWrapper: customFetch,
-    }));
+    const results = await collect(
+      discoverAndSendWebmentions('https://example.com/post/1', {
+        send: true,
+        fetchWrapper: customFetch,
+      })
+    );
 
     assert.ok(fetchedUrls.length > 0, 'custom fetch should have been called');
-    assert.ok(fetchedUrls.includes('https://example.com/post/1'), 'source URL should be fetched via custom fetch');
-    assert.ok(fetchedUrls.includes('https://target.com/page'), 'target URL should be fetched via custom fetch');
+    assert.ok(
+      fetchedUrls.includes('https://example.com/post/1'),
+      'source URL should be fetched via custom fetch'
+    );
+    assert.ok(
+      fetchedUrls.includes('https://target.com/page'),
+      'target URL should be fetched via custom fetch'
+    );
     assert.equal(results[0].sent, true);
   });
 });

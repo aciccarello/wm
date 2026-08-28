@@ -29,7 +29,11 @@ describe('browser entry point', () => {
 
   it('does not export the legacy Webmention class', async () => {
     const m = await import('../lib/index.browser.js');
-    assert.equal(m.Webmention, undefined, 'Webmention class should not be in browser entry');
+    assert.equal(
+      m.Webmention,
+      undefined,
+      'Webmention class should not be in browser entry'
+    );
     assert.equal(m.default, undefined, 'no default export in browser entry');
   });
 });

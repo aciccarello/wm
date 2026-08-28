@@ -34,7 +34,9 @@ describe('sendWebmention', () => {
   });
 
   it('returns an error object on network failure without throwing', async (t) => {
-    setupFetch(t, async () => { throw new Error('network error'); });
+    setupFetch(t, async () => {
+      throw new Error('network error');
+    });
     const result = await sendWebmention(
       'https://source.com/post',
       'https://target.com/page',
@@ -51,8 +53,15 @@ describe('sendWebmention', () => {
       capturedSignal = opts?.signal ?? null;
       return { ok: true, status: 202 };
     });
-    await sendWebmention('https://source.com/', 'https://target.com/', 'https://endpoint.com/wm');
-    assert.ok(capturedSignal instanceof AbortSignal, 'should pass an AbortSignal to fetch');
+    await sendWebmention(
+      'https://source.com/',
+      'https://target.com/',
+      'https://endpoint.com/wm'
+    );
+    assert.ok(
+      capturedSignal instanceof AbortSignal,
+      'should pass an AbortSignal to fetch'
+    );
   });
 
   it('uses fetchWrapper option to make HTTP requests', async (t) => {
@@ -61,7 +70,12 @@ describe('sendWebmention', () => {
       'https://source.com/post',
       'https://target.com/page',
       'https://endpoint.com/wm',
-      { fetchWrapper: async () => { called = true; return { ok: true, status: 202 }; } }
+      {
+        fetchWrapper: async () => {
+          called = true;
+          return { ok: true, status: 202 };
+        },
+      }
     );
     assert.ok(called, 'fetchWrapper should have been called');
     assert.equal(result.status, 202);
