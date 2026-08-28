@@ -20,6 +20,14 @@ export interface SendWebmentionsOptions {
   since?: string;
 }
 
+export interface SendResult {
+  source: string;
+  target: string;
+  endpoint: string;
+  status: number | null;
+  error: Error | null;
+}
+
 /**
  * Sends webmentions for all outbound links found in the h-feed or h-entry at the given URL.
  * Yields a result object for each discovered webmention endpoint.
@@ -28,6 +36,31 @@ export declare function sendWebmentions(
   url: string,
   opts?: SendWebmentionsOptions
 ): AsyncGenerator<WebmentionResult>;
+
+/**
+ * Discovers the webmention endpoint for a single target URL.
+ * Checks the HTTP Link header first, then the HTML body.
+ * Returns null if the host is ignored or no endpoint is found.
+ */
+export declare function discoverEndpoint(
+  targetUrl: string,
+  opts?: { ignoredHosts?: Set<string> }
+): Promise<{ target: string; endpoint: string } | null>;
+
+/**
+ * Sends a single webmention via HTTP POST to the given endpoint.
+ * Never throws — errors are returned in the result object.
+ */
+export declare function sendWebmention(
+  source: string,
+  target: string,
+  endpoint: string
+): Promise<SendResult>;
+
+/**
+ * Clears the endpoint discovery cache. Primarily useful for testing.
+ */
+export declare function clearEndpointCache(): void;
 
 export declare class Webmention {
   mentions: Array<{ url: string; links: string[] }>;
