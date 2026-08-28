@@ -1,6 +1,6 @@
 {
   "name": "@aciccarello/webmention",
-  "version": "3.0.0",
+  "version": "4.0.0-beta.0",
   "description": "Webmention sending utils and CLI",
   "type": "module",
   "main": "./lib/index.cjs",
