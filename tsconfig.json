@@ -11,5 +11,5 @@
     "types": ["node"]
   },
   "include": ["lib/**/*", "bin/**/*"],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "lib/index.cjs"]
 }

@@ -1,3 +1,8 @@
+export interface LogEvent {
+  type: 'entry' | 'endpoint:found' | 'endpoint:none' | string;
+  [key: string]: unknown;
+}
+
 export interface WebmentionResult {
   source: string;
   target: string;
@@ -20,6 +25,8 @@ export interface SendWebmentionsOptions {
   since?: string;
   /** If true, allow discovery against localhost, .local, and private IP addresses. Default: false */
   allowLocal?: boolean;
+  /** Optional callback for structured log events during processing */
+  log?: (event: LogEvent) => void;
 }
 
 export interface SendResult {
@@ -78,7 +85,8 @@ export declare class Webmention {
   load(html: string): void;
 
   on(event: 'endpoints', listener: (endpoints: Array<{ source: string; target: string; endpoint: string }>) => void): this;
-  on(event: 'sent', listener: (result: WebmentionResult) => void): this;
+  on(event: 'sent', listener: (result: WebmentionResult & { endpoint: { url: string; type: string } }) => void): this;
+  on(event: 'log', listener: (event: LogEvent) => void): this;
   on(event: 'progress', listener: (counts: Record<string, number>) => void): this;
   on(event: 'error', listener: (err: Error) => void): this;
   on(event: 'end', listener: () => void): this;

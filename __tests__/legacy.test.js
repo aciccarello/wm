@@ -79,4 +79,35 @@ describe('Webmention (legacy class)', () => {
     const sourceFetches = mock.calls.filter(({ arguments: [url] }) => url === 'https://example.com/post/1');
     assert.equal(sourceFetches.length, 0, 'load() should not fetch the source URL');
   });
+
+  it('emits log events during processing', async (t) => {
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/post/1">Post</a>
+        <div class="e-content"><a href="https://target.com/page">link</a></div>
+      </article>
+    </body></html>`;
+
+    setupFetch(t, async (url) => {
+      if (url === 'https://example.com/post/1') return new Response(html, {});
+      return new Response(
+        '<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>',
+        {}
+      );
+    });
+
+    const logEvents = [];
+    const wm = new Webmention({ send: false });
+    wm.on('log', (event) => logEvents.push(event));
+
+    await new Promise((resolve, reject) => {
+      wm.on('end', resolve);
+      wm.on('error', reject);
+      wm.fetch('https://example.com/post/1');
+    });
+
+    assert.ok(logEvents.length > 0, 'should emit at least one log event');
+    assert.ok(logEvents.every((e) => typeof e === 'object' && typeof e.type === 'string'),
+      'each log event should have a type string');
+  });
 });

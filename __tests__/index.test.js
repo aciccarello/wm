@@ -184,4 +184,62 @@ describe('discoverAndSendWebmentions', () => {
     assert.ok(results.every((r) => r.sent === false), 'sent should be false on error');
     assert.ok(results.every((r) => r.error instanceof Error), 'error should be set');
   });
+
+  it('calls log callback with entry and endpoint events', async (t) => {
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/1">Post</a>
+          <div class="e-content"><a href="https://target.com/page">link</a></div>
+        </article>
+      </div>
+    </body></html>`;
+
+    setupFetch(t, async (url) => {
+      if (url === 'https://example.com/feed') return new Response(html, {});
+      return new Response(
+        '<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>',
+        {}
+      );
+    });
+
+    const logEvents = [];
+    await collect(discoverAndSendWebmentions('https://example.com/feed', {
+      log: (event) => logEvents.push(event),
+    }));
+
+    const types = logEvents.map((e) => e.type);
+    assert.ok(types.includes('entry'), 'should log each entry processed');
+    assert.ok(types.includes('endpoint:found'), 'should log when endpoint is discovered');
+
+    const entryEvent = logEvents.find((e) => e.type === 'entry');
+    assert.equal(entryEvent.url, 'https://example.com/post/1');
+
+    const endpointEvent = logEvents.find((e) => e.type === 'endpoint:found');
+    assert.equal(endpointEvent.target, 'https://target.com/page');
+    assert.equal(endpointEvent.endpoint, 'https://wm.test/wm');
+  });
+
+  it('calls log callback with endpoint:none when no endpoint found', async (t) => {
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/post/2">Post</a>
+        <div class="e-content"><a href="https://no-wm-target.com/page">link</a></div>
+      </article>
+    </body></html>`;
+
+    setupFetch(t, async (url) => {
+      if (url === 'https://example.com/post/2') return new Response(html, {});
+      return new Response('<html><body>no webmention here</body></html>', {});
+    });
+
+    const logEvents = [];
+    await collect(discoverAndSendWebmentions('https://example.com/post/2', {
+      log: (event) => logEvents.push(event),
+    }));
+
+    const noneEvent = logEvents.find((e) => e.type === 'endpoint:none');
+    assert.ok(noneEvent, 'should log when no endpoint is found');
+    assert.equal(noneEvent.target, 'https://no-wm-target.com/page');
+  });
 });

@@ -67,6 +67,14 @@ const opts = {
   send: values.send,
   since: values.since,
   allowLocal: values['allow-local'],
+  log: values.debug
+    ? (
+        /** @type {{ type: string, [key: string]: unknown }} */ {
+          type,
+          ...event
+        }
+      ) => console.error(`[${type}] ${JSON.stringify(event)}`)
+    : undefined,
 };
 
 let count = 0;
@@ -74,9 +82,7 @@ let count = 0;
 try {
   for await (const result of discoverAndSendWebmentions(String(url), opts)) {
     count++;
-    if (values.debug) {
-      console.log(JSON.stringify(result));
-    } else if (result.sent) {
+    if (result.sent) {
       console.log(`✓ sent  ${result.source} → ${result.target}`);
     } else if (result.error) {
       console.log(`✗ error ${result.source} → ${result.target}: ${result.error.message}`);
