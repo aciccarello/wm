@@ -137,24 +137,31 @@ wm.fetch('https://yoursite.com/posts/all/');
 
 ## Migrating from `@remy/webmention`
 
-### ESM only
+### ESM preferred; limited CJS support
 
-This package is ESM-only. It cannot be `require()`d from CommonJS modules.
+This package is written as ESM. The full API (`discoverAndSendWebmentions`, `discoverEndpoint`, `sendWebmention`) is only available via ESM `import`.
+
+For CommonJS callers, a CJS wrapper is provided that exposes **only the legacy `Webmention` class**. Using it will emit a deprecation warning at runtime.
 
 ```js
-// ❌ will throw ERR_REQUIRE_ESM
+// ✅ ESM — full API available
+import { discoverAndSendWebmentions } from '@aciccarello/webmention';
+import Webmention from '@aciccarello/webmention';
+
+// ✅ CJS — legacy class only, deprecation warning emitted
 const Webmention = require('@aciccarello/webmention');
 
-// ✅ use dynamic import in CommonJS
-const { default: Webmention } = await import('@aciccarello/webmention');
-
-// ✅ or convert your file to ESM
-import Webmention from '@aciccarello/webmention';
+// ✅ dynamic import in CJS — full API, no deprecation warning
+const { discoverAndSendWebmentions } = await import('@aciccarello/webmention');
 ```
 
 ### RSS/Atom feeds not supported
 
 This library only processes pages with microformats markup (`h-feed`, `h-entry`). If you were passing an RSS or Atom feed URL, switch to your site's HTML feed page instead.
+
+### `sent` event endpoint shape
+
+The `sent` event's `endpoint` property is emitted as `{ url, type }` by the legacy class for backward compatibility with the original `@remy/webmention` package. In the new generator API (`discoverAndSendWebmentions`), `result.endpoint` is a plain string.
 
 ## Required Microformats
 
