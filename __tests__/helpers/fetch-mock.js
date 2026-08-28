@@ -26,7 +26,7 @@ export function setupFetch(t, handler) {
 }
 
 /**
- * Builds a lightweight Response-like object for use with the _fetch injectable
+ * Builds a lightweight Response-like object for use with the fetchWrapper option
  * parameter in lib/discover.js. This is NOT a real Response — it only
  * implements the interface that discoverEndpoint() uses: ok, url,
  * headers.get(), and text().
@@ -39,7 +39,7 @@ export function setupFetch(t, handler) {
  *
  * @example
  * const result = await discoverEndpoint('https://target.com/post', {
- *   _fetch: mockResponseFetch({
+ *   fetchWrapper: mockResponseFetch({
  *     headers: { link: '<https://wm.example.com>; rel="webmention"' },
  *   }),
  * });

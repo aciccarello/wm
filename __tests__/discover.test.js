@@ -6,7 +6,7 @@ import { mockResponseFetch } from './helpers/fetch-mock.js';
 describe('discoverEndpoint', () => {
   it('discovers endpoint from Link header', async () => {
     const result = await discoverEndpoint('https://target.com/post', {
-      _fetch: mockResponseFetch({
+      fetchWrapper: mockResponseFetch({
         headers: { link: '<https://endpoint.com/wm>; rel="webmention"' },
       }),
     });
@@ -17,7 +17,7 @@ describe('discoverEndpoint', () => {
 
   it('discovers endpoint from HTML rel=webmention link tag', async () => {
     const result = await discoverEndpoint('https://target.com/post-2', {
-      _fetch: mockResponseFetch({
+      fetchWrapper: mockResponseFetch({
         body: '<html><body><link rel="webmention" href="https://wm.example.com/endpoint"></body></html>',
         url: 'https://target.com/post-2',
       }),
@@ -34,14 +34,14 @@ describe('discoverEndpoint', () => {
 
   it('returns null when no webmention endpoint found', async () => {
     const result = await discoverEndpoint('https://no-wm.com/page', {
-      _fetch: mockResponseFetch({ body: '<html><body>no webmention</body></html>' }),
+      fetchWrapper: mockResponseFetch({ body: '<html><body>no webmention</body></html>' }),
     });
     assert.equal(result, null);
   });
 
   it('prefers Link header over HTML when both present', async () => {
     const result = await discoverEndpoint('https://target.com/post-prefer-header', {
-      _fetch: mockResponseFetch({
+      fetchWrapper: mockResponseFetch({
         headers: { link: '<https://header-endpoint.com/wm>; rel="webmention"' },
         body: '<html><body><link rel="webmention" href="https://html-endpoint.com/wm"></body></html>',
         url: 'https://target.com/post',
@@ -52,7 +52,7 @@ describe('discoverEndpoint', () => {
 
   it('recognises http://webmention.org/ as a legacy rel alias in Link headers', async () => {
     const result = await discoverEndpoint('https://target.com/legacy', {
-      _fetch: mockResponseFetch({
+      fetchWrapper: mockResponseFetch({
         headers: { link: '<https://endpoint.com/wm>; rel="http://webmention.org/"' },
       }),
     });
@@ -62,14 +62,14 @@ describe('discoverEndpoint', () => {
 
   it('returns null when the target fetch throws a network error', async () => {
     const result = await discoverEndpoint('https://unreachable.example.com/post', {
-      _fetch: async () => { throw new Error('network error'); },
+      fetchWrapper: async () => { throw new Error('network error'); },
     });
     assert.equal(result, null);
   });
 
   it('blocks localhost by default', async () => {
     const result = await discoverEndpoint('http://localhost/admin', {
-      _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+      fetchWrapper: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
     });
     assert.equal(result, null, 'localhost should be blocked by default');
   });
@@ -77,7 +77,7 @@ describe('discoverEndpoint', () => {
   it('blocks private IPv4 addresses by default', async () => {
     for (const ip of ['http://192.168.1.1/', 'http://10.0.0.1/', 'http://172.16.0.1/']) {
       const result = await discoverEndpoint(ip, {
-        _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+        fetchWrapper: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
       });
       assert.equal(result, null, `${ip} should be blocked by default`);
     }
@@ -85,14 +85,14 @@ describe('discoverEndpoint', () => {
 
   it('blocks IPv6 loopback [::1] by default', async () => {
     const result = await discoverEndpoint('http://[::1]/post', {
-      _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+      fetchWrapper: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
     });
     assert.equal(result, null, 'IPv6 loopback should be blocked by default');
   });
 
   it('blocks .local mDNS hostnames by default', async () => {
     const result = await discoverEndpoint('http://mydevice.local/post', {
-      _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+      fetchWrapper: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
     });
     assert.equal(result, null, '.local hostnames should be blocked by default');
   });
@@ -100,7 +100,7 @@ describe('discoverEndpoint', () => {
   it('blocks IPv4-mapped IPv6 loopback addresses by default', async () => {
     for (const addr of ['http://[::ffff:127.0.0.1]/', 'http://[::ffff:7f00:1]/']) {
       const result = await discoverEndpoint(addr, {
-        _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+        fetchWrapper: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
       });
       assert.equal(result, null, `${addr} should be blocked by default`);
     }
@@ -108,7 +108,7 @@ describe('discoverEndpoint', () => {
 
   it('blocks file:// URLs', async () => {
     const result = await discoverEndpoint('file:///etc/passwd', {
-      _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+      fetchWrapper: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
     });
     assert.equal(result, null, 'file:// URLs should be blocked');
   });
@@ -123,7 +123,7 @@ describe('discoverEndpoint', () => {
     // URL() normalises 0x7f000001 and 2130706433 both to 127.0.0.1
     for (const addr of ['http://0x7f000001/', 'http://2130706433/']) {
       const result = await discoverEndpoint(addr, {
-        _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+        fetchWrapper: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
       });
       assert.equal(result, null, `${addr} should normalise to 127.0.0.1 and be blocked`);
     }
@@ -132,7 +132,7 @@ describe('discoverEndpoint', () => {
   it('allows localhost when allowLocal is true', async () => {
     const result = await discoverEndpoint('http://localhost/post', {
       allowLocal: true,
-      _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="http://localhost/wm"></body></html>', url: 'http://localhost/post' }),
+      fetchWrapper: mockResponseFetch({ body: '<html><body><link rel="webmention" href="http://localhost/wm"></body></html>', url: 'http://localhost/post' }),
     });
     assert.ok(result, 'localhost should be discoverable when allowLocal is true');
     assert.equal(result.endpoint, 'http://localhost/wm');
@@ -148,7 +148,7 @@ describe('discoverEndpoint', () => {
     let fetchCalled = false;
     const unrelated = await discoverEndpoint('https://notgithub.com/page', {
       ignoredHosts,
-      _fetch: async () => { fetchCalled = true; return mockResponseFetch({ body: '<html><body>no wm</body></html>' })('https://notgithub.com/page'); },
+      fetchWrapper: async () => { fetchCalled = true; return mockResponseFetch({ body: '<html><body>no wm</body></html>' })('https://notgithub.com/page'); },
     });
 
     assert.equal(subdomain, null, 'subdomains of ignored host should be skipped');
@@ -175,7 +175,7 @@ describe('discoverEndpoint', () => {
   it('blocks local addresses discovered as endpoints (SSRF prevention)', async () => {
     // #8: a malicious page advertising an internal endpoint should be blocked
     const result = await discoverEndpoint('https://attacker.com/post', {
-      _fetch: mockResponseFetch({
+      fetchWrapper: mockResponseFetch({
         headers: { link: '<http://localhost/admin>; rel="webmention"' },
       }),
     });
@@ -185,7 +185,7 @@ describe('discoverEndpoint', () => {
   it('allows local endpoint when allowLocal is true', async () => {
     const result = await discoverEndpoint('http://localhost/post', {
       allowLocal: true,
-      _fetch: mockResponseFetch({
+      fetchWrapper: mockResponseFetch({
         headers: { link: '<http://localhost/wm>; rel="webmention"' },
         url: 'http://localhost/post',
       }),
@@ -202,9 +202,24 @@ describe('discoverEndpoint', () => {
       'http://[::ffff:172.16.0.1]/',
     ]) {
       const result = await discoverEndpoint(addr, {
-        _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+        fetchWrapper: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
       });
       assert.equal(result, null, `${addr} should be blocked`);
     }
+  });
+
+  it('accepts fetchWrapper as a public option (not _fetch)', async () => {
+    let called = false;
+    const result = await discoverEndpoint('https://target.com/post-wrapper', {
+      fetchWrapper: async (url) => {
+        called = true;
+        return mockResponseFetch({
+          headers: { link: '<https://endpoint.com/wm>; rel="webmention"' },
+        })(url);
+      },
+    });
+    assert.ok(called, 'fetchWrapper should have been called');
+    assert.ok(result);
+    assert.equal(result.endpoint, 'https://endpoint.com/wm');
   });
 });

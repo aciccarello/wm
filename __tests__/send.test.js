@@ -54,4 +54,17 @@ describe('sendWebmention', () => {
     await sendWebmention('https://source.com/', 'https://target.com/', 'https://endpoint.com/wm');
     assert.ok(capturedSignal instanceof AbortSignal, 'should pass an AbortSignal to fetch');
   });
+
+  it('accepts fetchWrapper as a public option (not _fetch)', async (t) => {
+    let called = false;
+    const result = await sendWebmention(
+      'https://source.com/post',
+      'https://target.com/page',
+      'https://endpoint.com/wm',
+      { fetchWrapper: async () => { called = true; return { ok: true, status: 202 }; } }
+    );
+    assert.ok(called, 'fetchWrapper should have been called');
+    assert.equal(result.status, 202);
+    assert.equal(result.error, null);
+  });
 });

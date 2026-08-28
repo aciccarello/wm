@@ -25,6 +25,8 @@ export interface SendWebmentionsOptions {
   since?: string;
   /** If true, allow discovery against localhost, .local, and private IP addresses. Default: false */
   allowLocal?: boolean;
+  /** Custom fetch implementation for all HTTP requests. Useful for proxying requests in browser environments. */
+  fetchWrapper?: typeof fetch;
   /** Optional callback for structured log events during processing */
   log?: (event: LogEvent) => void;
 }
@@ -59,7 +61,7 @@ export declare function discoverAndSendWebmentions(
  */
 export declare function discoverEndpoint(
   targetUrl: string,
-  opts?: { ignoredHosts?: string[]; allowLocal?: boolean }
+  opts?: { ignoredHosts?: string[]; allowLocal?: boolean; fetchWrapper?: typeof fetch }
 ): Promise<{ target: string; endpoint: string } | null>;
 
 /**
@@ -70,7 +72,8 @@ export declare function discoverEndpoint(
 export declare function sendWebmention(
   source: string,
   target: string,
-  endpoint: string
+  endpoint: string,
+  opts?: { fetchWrapper?: typeof fetch }
 ): Promise<SendResult>;
 
 /**

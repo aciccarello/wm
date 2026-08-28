@@ -84,6 +84,7 @@ for await (const result of discoverAndSendWebmentions('https://yoursite.com/post
 | `since` | string | — | ISO 8601 date; filter entries by published date |
 | `ignoredHosts` | string[] | — | Additional hostnames to skip |
 | `allowLocal` | boolean | false | Allow localhost and private IPs |
+| `fetchWrapper` | function | — | Custom fetch implementation; useful for proxying in browser environments |
 
 ### `discoverEndpoint(targetUrl, opts)` — single URL discovery
 

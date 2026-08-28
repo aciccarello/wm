@@ -305,4 +305,31 @@ describe('discoverAndSendWebmentions', () => {
     assert.ok(results[0].error instanceof Error, 'result.error should be set');
     assert.equal(results[0].sent, false);
   });
+
+  it('uses a custom fetch function when provided via opts.fetch', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/post/1">Post</a>
+        <div class="e-content"><a href="https://target.com/page">link</a></div>
+      </article>
+    </body></html>`;
+
+    const fetchedUrls = [];
+    const customFetch = async (url, opts) => {
+      fetchedUrls.push(url);
+      if (url === 'https://example.com/post/1') return new Response(html, {});
+      if (opts?.method === 'POST') return new Response('', { status: 202 });
+      return new Response('<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>', {});
+    };
+
+    const results = await collect(discoverAndSendWebmentions('https://example.com/post/1', {
+      send: true,
+      fetchWrapper: customFetch,
+    }));
+
+    assert.ok(fetchedUrls.length > 0, 'custom fetch should have been called');
+    assert.ok(fetchedUrls.includes('https://example.com/post/1'), 'source URL should be fetched via custom fetch');
+    assert.ok(fetchedUrls.includes('https://target.com/page'), 'target URL should be fetched via custom fetch');
+    assert.equal(results[0].sent, true);
+  });
 });
