@@ -117,8 +117,9 @@ describe('parseEntries', () => {
     assert.equal(entries[3].url, `${BASE}/posts/2026/08/25/2f0bd/`);
 
     // Verify links extracted from real microformats markup in each entry fixture
-    // Entry 1: no outbound links in content
-    assert.deepEqual(entries[0].links, []);
+    // Entry 1: no links in e-content but has u-bridgy-fed and u-octothorpe properties
+    assert.ok(entries[0].links.includes('https://fed.brid.gy/'));
+    assert.ok(!entries[0].links.some((l) => l.startsWith('https://www.ciccarello.me')), 'self-links should not appear');
     // Entry 2: links to jacobandersen.dev from e-content
     assert.ok(entries[1].links.includes('https://jacobandersen.dev/'));
     // Entry 3: links to the Supergirl Surf Pro contest page
