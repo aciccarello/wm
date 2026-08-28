@@ -22,19 +22,19 @@ Requires Node.js 22 or later for CLI and Node.js usage. The core API is also com
 
 ```sh
 # Dry run — discover endpoints without sending
-npx webmention https://yoursite.com/posts/all/
+npx @aciccarello/webmention https://yoursite.com/posts/all/
 
 # Actually send webmentions
-npx webmention https://yoursite.com/posts/all/ --send
+npx @aciccarello/webmention https://yoursite.com/posts/all/ --send
 
 # Only process entries published after a given date
-npx webmention https://yoursite.com/posts/all/ --send --since 2024-06-01T00:00:00Z
+npx @aciccarello/webmention https://yoursite.com/posts/all/ --send --since 2024-06-01T00:00:00Z
 
 # Limit to the 3 most recent feed entries
-npx webmention https://yoursite.com/posts/all/ --send --feed-limit 3
+npx @aciccarello/webmention https://yoursite.com/posts/all/ --send --feed-limit 3
 
 # Read a local HTML file instead of fetching a URL
-npx webmention ./dist/index.html --send
+npx @aciccarello/webmention ./dist/index.html --send
 ```
 
 ### CLI Options
