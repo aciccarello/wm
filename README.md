@@ -7,7 +7,7 @@ It is written using modern JavaScript APIs with both a CLI and collection of exp
 It focuses on providing base webmention sending functions and more complex tools for sites marked up with microformats.
 If your site publishes `h-feed` or `h-entry` markup, this tool will find your outbound links, discover webmention endpoints, and send notifications.
 
-Originally forked from [@rem](https://remysharp.com)'s [`@remy/webmention`](https://www.npmjs.com/package/@remy/webmention) and substantially rewritten.
+Originally forked from [@remy](https://remysharp.com)'s [`@remy/webmention`](https://www.npmjs.com/package/@remy/webmention) and substantially rewritten.
 Note that RSS/Atom feed support was dropped.
 
 ## Installation
