@@ -120,17 +120,41 @@ if (result.error) {
 
 ### Legacy EventEmitter API
 
-For backward compatibility, the package also exports a `Webmention` class with an EventEmitter interface.
+For backward compatibility, the package also exports a `Webmention` class with an EventEmitter interface. The `sent` event emits `endpoint` as `{ url, type }` for compatibility with callers that used the original library.
 
 ```js
 import Webmention from '@aciccarello/webmention';
 
 const wm = new Webmention({ send: true });
 wm.on('endpoints', (endpoints) => console.log(endpoints));
-wm.on('sent', (result) => console.log('sent', result));
+wm.on('sent', (result) => {
+  console.log(`Sent to ${result.endpoint.url}`);
+  if (result.error) console.error(result.error);
+});
 wm.on('end', () => console.log('done'));
 wm.fetch('https://yoursite.com/posts/all/');
 ```
+
+## Migrating from `@remy/webmention`
+
+### ESM only
+
+This package is ESM-only. It cannot be `require()`d from CommonJS modules.
+
+```js
+// ❌ will throw ERR_REQUIRE_ESM
+const Webmention = require('@aciccarello/webmention');
+
+// ✅ use dynamic import in CommonJS
+const { default: Webmention } = await import('@aciccarello/webmention');
+
+// ✅ or convert your file to ESM
+import Webmention from '@aciccarello/webmention';
+```
+
+### RSS/Atom feeds not supported
+
+This library only processes pages with microformats markup (`h-feed`, `h-entry`). If you were passing an RSS or Atom feed URL, switch to your site's HTML feed page instead.
 
 ## Required Microformats
 
