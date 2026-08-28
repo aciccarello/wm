@@ -1,10 +1,14 @@
 # @aciccarello/webmention
 
-A lightweight Node.js library for sending [webmentions](https://www.w3.org/TR/webmention/) from sites that use [microformats](https://microformats.org/). No external service required, no token needed.
+A lightweight Node.js library for sending [webmentions](https://www.w3.org/TR/webmention/) from sites that use [microformats](https://microformats.org/).
 
-This package was created as a simpler, low-dependency alternative to existing webmention senders. It focuses purely on sites marked up with microformats — no RSS/Atom feed support, no web UI. If your site publishes `h-feed` or `h-entry` markup, this tool will find your outbound links, discover webmention endpoints, and send notifications.
+This package was created as a simpler, low-dependency alternative to existing webmention senders.
+It is written using modern JavaScript APIs with both a CLI and collection of exported functions.
+It focuses on providing base webmention sending functions and more complex tools for sites marked up with microformats.
+If your site publishes `h-feed` or `h-entry` markup, this tool will find your outbound links, discover webmention endpoints, and send notifications.
 
-Forked from [@rem](https://remysharp.com)'s [`@remy/webmention`](https://www.npmjs.com/package/@remy/webmention) and substantially rewritten.
+Originally forked from [@rem](https://remysharp.com)'s [`@remy/webmention`](https://www.npmjs.com/package/@remy/webmention) and substantially rewritten.
+Note that RSS/Atom feed support was dropped.
 
 ## Installation
 
@@ -39,28 +43,18 @@ npx webmention ./dist/index.html --send
 |--------|---------|-------------|
 | `--send` | false | Actually send webmentions (default is dry run) |
 | `--limit n` | 10 | Max outbound links per entry to check |
-| `--feed-limit n` | — | Max feed entries to process |
-| `--since <date>` | — | ISO 8601 date; only entries published after this date |
+| `--feed-limit n` | 10 | Max feed entries to process |
+| `--since <date>` | — | ISO 8601 date; only send for entries published/updated after this date |
 | `--allow-local` | false | Allow discovery against localhost and private IPs |
 | `--debug` | false | Print full result objects as JSON |
 | `--version` | | Print version |
 | `--help` | | Print help |
 
-### Use in a build workflow
-
-```json
-{
-  "scripts": {
-    "postbuild": "webmention https://yoursite.com/posts/all/ --send --feed-limit 5"
-  }
-}
-```
-
 ## API Usage
 
 ### `discoverAndSendWebmentions(url, opts)` — async generator
 
-The primary API. Fetches the page at `url`, parses microformats to find entries and their outbound links, discovers webmention endpoints, and optionally sends webmentions. Yields a result object for each discovered endpoint.
+The primary, complex API. Fetches the page at `url`, parses microformats to find entries and their outbound links, discovers webmention endpoints, and optionally sends webmentions. Yields a result object for each discovered endpoint.
 
 ```js
 import { discoverAndSendWebmentions } from '@aciccarello/webmention';
@@ -86,7 +80,7 @@ for await (const result of discoverAndSendWebmentions('https://yoursite.com/post
 |--------|------|---------|-------------|
 | `send` | boolean | false | Send webmentions; false = dry run |
 | `limit` | number | 10 | Max outbound links per entry to check |
-| `feedLimit` | number | — | Max feed entries to process |
+| `feedLimit` | number | 10 | Max feed entries to process |
 | `since` | string | — | ISO 8601 date; filter entries by published date |
 | `ignoredHosts` | string[] | — | Additional hostnames to skip |
 | `allowLocal` | boolean | false | Allow localhost and private IPs |
@@ -208,6 +202,42 @@ Arbitrary `u-*` URL properties (e.g. `u-bridgy-fed`) are also sent webmentions.
 ### Recipes (`h-recipe`)
 
 `h-recipe` items are treated identically to `h-entry` — both as single-post pages and as children of an `h-feed`.
+
+## FAQ
+
+### Why drop RSS support?
+
+Because parsing RSS is additional complexity.
+Plus, when I used RSS for webmention sending in the past I kept finding there were URLs like syndication links that I kept forgetting to add to my RSS feed template.
+Sticking with h-feeds makes it easier to parse and easier to debug, and fewer ways for me to mess things up.
+
+### How can I use this with Netlify?
+
+You're in luck! This is my use case. See https://github.com/aciccarello/netlify-plugin-webmentions for instructions.
+
+### My site's microformats structure is not supported. Can you fix it?
+
+Possibly! I've been fairly opinionated about feed and h-entry parsing so ideally you'd improve your markup.
+But if you have a valid use case and it's not too much complexity I might add support.
+
+### Can you add X feature?
+
+Possibly! But as a heads up, my goal is simplicity, NOT to add all possible features so your request may get rejected.
+In general, if a new dependency is needed I will probably decline.
+
+### Are PRs welcome?
+
+Yes! Please be sure to include appropriate tests and a full explanation of your use case.
+
+### What is with the legacy API?
+
+That API is to make it somewhat easier to migrate from the [original library](https://github.com/remy/wm).
+But support hasn't been well tested and it may be removed in some future release (undecided).
+
+### Did you use AI to write this?
+
+Yes, I would not have been able to rewrite the service in a day on my own.
+I've focused on a broad test suite and done my best to check quality but as with most of my open source code I make no guarantees.
 
 ## License
 

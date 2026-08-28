@@ -12,7 +12,7 @@ const USAGE = `Usage: wm <url> [options]
 Options:
   --send            Actually send webmentions (default: dry run)
   --limit <n>       Max links per entry to check for endpoints (default: 10)
-  --feed-limit <n>  Max number of feed entries to process
+  --feed-limit <n>  Max number of feed entries to process (default: 10)
   --since <date>    ISO 8601 date string; only entries published after this date
   --allow-local     Allow discovery against localhost and private IP addresses
   --debug           Print debug output

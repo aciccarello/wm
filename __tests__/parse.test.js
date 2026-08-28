@@ -55,6 +55,55 @@ describe('parseEntries', () => {
     assert.equal(entries.length, 0);
   });
 
+  it('includes entries updated after the since date even if published before', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/updated">Updated post</a>
+          <time class="dt-published" datetime="2024-01-01T00:00:00Z"></time>
+          <time class="dt-updated" datetime="2024-03-01T00:00:00Z"></time>
+          <div class="e-content"><a href="https://target.com/">link</a></div>
+        </article>
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/old">Old post</a>
+          <time class="dt-published" datetime="2024-01-01T00:00:00Z"></time>
+          <div class="e-content"><a href="https://target-old.com/">link</a></div>
+        </article>
+      </div>
+    </body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/', { since: '2024-02-01T00:00:00Z' });
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].url, 'https://example.com/post/updated',
+      'entry updated after since should be included even if published before');
+  });
+
+  it('includes entries where either published or updated is after the since date', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/new-published">New published</a>
+          <time class="dt-published" datetime="2024-03-01T00:00:00Z"></time>
+          <div class="e-content"><a href="https://t1.com/">link</a></div>
+        </article>
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/old-updated">Old published, recently updated</a>
+          <time class="dt-published" datetime="2024-01-01T00:00:00Z"></time>
+          <time class="dt-updated" datetime="2024-03-15T00:00:00Z"></time>
+          <div class="e-content"><a href="https://t2.com/">link</a></div>
+        </article>
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/old">Old post, no update</a>
+          <time class="dt-published" datetime="2024-01-01T00:00:00Z"></time>
+          <div class="e-content"><a href="https://t3.com/">link</a></div>
+        </article>
+      </div>
+    </body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/', { since: '2024-02-01T00:00:00Z' });
+    assert.equal(entries.length, 2);
+    assert.ok(entries.some((e) => e.url === 'https://example.com/post/new-published'));
+    assert.ok(entries.some((e) => e.url === 'https://example.com/post/old-updated'));
+  });
+
   it('includes all entries when since is not provided', async () => {
     const html = `<!DOCTYPE html><html><body>
       <div class="h-feed">

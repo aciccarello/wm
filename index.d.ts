@@ -10,7 +10,7 @@ export interface WebmentionResult {
 export interface SendWebmentionsOptions {
   /** Max links per entry to check for endpoints. Default: 10 */
   limit?: number;
-  /** Max feed entries to process. Default: unlimited */
+  /** Max entries to process. Default: 10 */
   feedLimit?: number;
   /** If true, actually send webmentions. Default: false (dry run) */
   send?: boolean;
