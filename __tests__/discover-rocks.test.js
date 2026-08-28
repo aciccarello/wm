@@ -194,7 +194,7 @@ describe('webmention.rocks test 14: False endpoint in escaped HTML', () => {
 describe('webmention.rocks test 15: Webmention href is an empty string', () => {
   // The spec says href="" resolves to the page URL itself.
   // microformats-parser currently returns '' rather than resolving to base URL.
-  it('resolves empty href to the page URL', { todo: 'empty href="" should resolve to page URL per Webmention spec' }, async () => {
+  it('resolves empty href to the page URL', async () => {
     const result = await discoverEndpoint(`${BASE}/test/15`, {
       _fetch: mockResponseFetch({
         body: `<html><body><link rel="webmention" href=""></body></html>`,
@@ -272,7 +272,7 @@ describe('webmention.rocks test 19: Single Link header with multiple comma-separ
 describe('webmention.rocks test 20: Link tag with no href attribute', () => {
   // The spec says a <link rel="webmention"> with no href should be skipped.
   // microformats-parser may return '' for the missing href, incorrectly resolving to base URL.
-  it('skips <link> with no href and finds correct <a> endpoint', { todo: '<link rel="webmention"> with no href attribute should be skipped' }, async () => {
+  it('skips <link> with no href and finds correct <a> endpoint', async () => {
     const result = await discoverEndpoint(`${BASE}/test/20`, {
       _fetch: mockResponseFetch({
         body: `<html><body>
