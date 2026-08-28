@@ -142,18 +142,20 @@ describe('parseEntries', () => {
   });
 
   it('feedLimit applies after since filtering so all matching entries are counted before limiting', async () => {
-    // Feed has 3 entries: 2 new, 1 old. With since + feedLimit:2, we should
-    // get both new entries. If feedLimit were applied first, we might only see 1.
+    // Feed has 3 entries: old first, then 2 new. feedLimit is 2.
+    // If feedLimit ran BEFORE since, the first 2 (old + new-1) would be taken,
+    // and since would then filter out old, leaving only 1 result — test would fail.
+    // Correct order: since filters first (old removed), then feedLimit takes 2 new ones.
     const html = `<!DOCTYPE html><html><body>
       <div class="h-feed">
         <article class="h-entry">
-          <a class="u-url" href="https://example.com/post/new-1">New 1</a>
-          <time class="dt-published" datetime="2024-03-01T00:00:00Z"></time>
+          <a class="u-url" href="https://example.com/post/old">Old</a>
+          <time class="dt-published" datetime="2024-01-01T00:00:00Z"></time>
           <div class="e-content"><a href="https://t1.com/">link</a></div>
         </article>
         <article class="h-entry">
-          <a class="u-url" href="https://example.com/post/old">Old</a>
-          <time class="dt-published" datetime="2024-01-01T00:00:00Z"></time>
+          <a class="u-url" href="https://example.com/post/new-1">New 1</a>
+          <time class="dt-published" datetime="2024-03-01T00:00:00Z"></time>
           <div class="e-content"><a href="https://t2.com/">link</a></div>
         </article>
         <article class="h-entry">
@@ -461,14 +463,15 @@ describe('parseEntries', () => {
 });
 
 describe('getLatestPostDate', () => {
-  it('returns the most recent dt-published date', async () => {
+  it('returns the maximum date across dt-published and dt-updated', async () => {
+    // Later date is in the SECOND entry to confirm max is computed, not first.
     const html = `<!DOCTYPE html><html><body>
       <div class="h-feed">
         <article class="h-entry">
-          <time class="dt-published" datetime="2024-01-15">Jan 15</time>
+          <time class="dt-published" datetime="2024-01-10">Jan 10</time>
         </article>
         <article class="h-entry">
-          <time class="dt-published" datetime="2024-01-10">Jan 10</time>
+          <time class="dt-published" datetime="2024-01-15">Jan 15</time>
         </article>
       </div>
     </body></html>`;
@@ -477,15 +480,7 @@ describe('getLatestPostDate', () => {
     assert.equal(date.toISOString().slice(0, 10), '2024-01-15');
   });
 
-  it('returns null when no dt-published found', async () => {
-    const html = `<!DOCTYPE html><html><body><p>no dates</p></body></html>`;
-    const date = await getLatestPostDate(html, 'https://example.com/');
-    assert.equal(date, null);
-  });
-
-  it('only reads dt-published, not dt-updated', async () => {
-    // #12: getLatestPostDate intentionally only reads dt-published.
-    // The since filter reads both; this function is used to find the published cutoff.
+  it('considers dt-updated when it is later than dt-published', async () => {
     const html = `<!DOCTYPE html><html><body>
       <div class="h-feed">
         <article class="h-entry">
@@ -496,11 +491,16 @@ describe('getLatestPostDate', () => {
     </body></html>`;
     const date = await getLatestPostDate(html, 'https://example.com/');
     assert.ok(date instanceof Date);
-    // Should return the published date, not the later updated date
     assert.equal(
       date.toISOString().slice(0, 10),
-      '2024-01-10',
-      'getLatestPostDate reads dt-published only, not dt-updated'
+      '2024-06-01',
+      'should return dt-updated when it is later than dt-published'
     );
+  });
+
+  it('returns null when no date properties found', async () => {
+    const html = `<!DOCTYPE html><html><body><p>no dates</p></body></html>`;
+    const date = await getLatestPostDate(html, 'https://example.com/');
+    assert.equal(date, null);
   });
 });

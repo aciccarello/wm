@@ -18,8 +18,18 @@ describe('sendWebmention', () => {
     assert.equal(result.endpoint, 'https://endpoint.com/wm');
     const [, opts] = mock.calls[0].arguments;
     assert.equal(opts.method, 'POST');
-    assert.ok(opts.body.includes('source='));
-    assert.ok(opts.body.includes('target='));
+    assert.ok(
+      opts.body.includes(
+        'source=' + encodeURIComponent('https://source.com/post')
+      ),
+      'source should be URL-encoded'
+    );
+    assert.ok(
+      opts.body.includes(
+        'target=' + encodeURIComponent('https://target.com/page')
+      ),
+      'target should be URL-encoded'
+    );
   });
 
   it('returns an error object on non-2xx response without throwing', async (t) => {

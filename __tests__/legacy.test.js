@@ -31,7 +31,9 @@ describe('Webmention (legacy class)', () => {
     assert.equal(wm.endpoints[0].source, 'https://example.com/post/1');
     assert.equal(wm.endpoints[0].target, 'https://target.com/page');
     assert.equal(wm.endpoints[0].endpoint, 'https://wm.test/wm');
-    assert.ok(Array.isArray(wm.mentions));
+    // mentions contains entries that had discovered endpoints
+    assert.equal(wm.mentions.length, 1);
+    assert.equal(wm.mentions[0].url, 'https://example.com/post/1');
   });
 
   it('load() parses provided HTML without fetching the source URL', async () => {

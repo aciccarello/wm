@@ -187,16 +187,29 @@ describe('discoverEndpoint', () => {
 
   it('matches subdomains when ignored host entry has a leading dot', async () => {
     const ignoredHosts = new Set(['.github.com']);
+
+    // Use spies on blocked paths to confirm fetch was NOT called (blocked, not failed)
+    let subdomainFetchCalled = false;
     const subdomain = await discoverEndpoint(
       'https://gist.github.com/user/abc',
-      { ignoredHosts }
+      {
+        ignoredHosts,
+        fetchWrapper: async () => {
+          subdomainFetchCalled = true;
+          return mockResponseFetch({})('https://gist.github.com/user/abc');
+        },
+      }
     );
+    let apexFetchCalled = false;
     const apex = await discoverEndpoint('https://github.com/user/repo', {
       ignoredHosts,
+      fetchWrapper: async () => {
+        apexFetchCalled = true;
+        return mockResponseFetch({})('https://github.com/user/repo');
+      },
     });
 
-    // For unrelated domains, use a spy to confirm the fetch was actually attempted
-    // (proving it was not blocked by the ignore list, not just that there was no endpoint)
+    // For unrelated domains, confirm fetch WAS attempted (not blocked by ignore list)
     let fetchCalled = false;
     const unrelated = await discoverEndpoint('https://notgithub.com/page', {
       ignoredHosts,
@@ -214,13 +227,28 @@ describe('discoverEndpoint', () => {
       'subdomains of ignored host should be skipped'
     );
     assert.equal(
+      subdomainFetchCalled,
+      false,
+      'fetch should not be called for blocked subdomain'
+    );
+    assert.equal(
       apex,
       null,
       'apex domain matching ignored .host should be skipped'
     );
+    assert.equal(
+      apexFetchCalled,
+      false,
+      'fetch should not be called for blocked apex domain'
+    );
     assert.ok(
       fetchCalled,
       'unrelated domain should not be skipped — fetch should have been attempted'
+    );
+    assert.equal(
+      unrelated,
+      null,
+      'unrelated domain returns null because no endpoint found, not because it was ignored'
     );
     assert.equal(
       unrelated,

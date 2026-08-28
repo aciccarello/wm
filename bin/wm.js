@@ -62,6 +62,18 @@ const limit = values.limit != null ? Number(values.limit) : 10;
 const feedLimit =
   values['feed-limit'] != null ? Number(values['feed-limit']) : undefined;
 
+if (!Number.isInteger(limit) || limit < 1) {
+  console.error('Error: --limit must be a positive integer');
+  process.exit(1);
+}
+if (
+  feedLimit !== undefined &&
+  (!Number.isInteger(feedLimit) || feedLimit < 1)
+) {
+  console.error('Error: --feed-limit must be a positive integer');
+  process.exit(1);
+}
+
 const opts = {
   limit,
   feedLimit,

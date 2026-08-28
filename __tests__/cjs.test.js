@@ -54,6 +54,8 @@ describe('CJS legacy wrapper', () => {
     // The CJS wrapper defers load to an async ESM import.
     // If _ready rejects (simulated by overriding the load promise), errors should
     // surface as error events rather than being silently swallowed.
+    // Note: this is a white-box test that relies on the internal _ready property name.
+    // If the CJS wrapper internals change, update this test accordingly.
     const Webmention = require('../lib/index.cjs');
     const wm = new Webmention({ send: false });
 

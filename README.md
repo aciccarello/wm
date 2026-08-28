@@ -92,14 +92,19 @@ for await (const result of discoverAndSendWebmentions('https://yoursite.com/post
 
 Finds the webmention endpoint for one URL. Checks the HTTP `Link` header first, then the HTML body. Returns `null` for invalid URLs, ignored hosts, local/private addresses, or when no endpoint is found. The discovered endpoint URL is also validated against local-address rules to prevent SSRF.
 
+Results are cached per URL within a process. If you need to re-discover an endpoint (e.g. in a long-running server), call `clearEndpointCache()`. Caching is automatically skipped when `fetchWrapper` is provided.
+
 ```js
-import { discoverEndpoint } from '@aciccarello/webmention';
+import { discoverEndpoint, clearEndpointCache } from '@aciccarello/webmention';
 
 const result = await discoverEndpoint('https://example.com/some-post');
 if (result) {
   console.log(result.target);   // 'https://example.com/some-post'
   console.log(result.endpoint); // 'https://webmention.example.com/endpoint'
 }
+
+// Clear the cache if you need fresh discovery results
+clearEndpointCache();
 ```
 
 **Options:**
@@ -109,10 +114,11 @@ if (result) {
 | `ignoredHosts` | string[] | — | Hostnames to skip without fetching |
 | `allowLocal` | boolean | false | Allow discovery against localhost and private IPs |
 | `fetchWrapper` | function | — | Custom fetch implementation |
+| `timeoutMs` | number | 30000 | Request timeout in milliseconds |
 
-### `getLatestPostDate(html, url)` — find most recent published date
+### `getLatestPostDate(html, url)` — find most recent published or updated date
 
-Returns the most recent `dt-published` date found in the microformats on the page. Useful for determining a `since` cutoff after sending webmentions. Only reads `dt-published`, not `dt-updated`.
+Returns the most recent `dt-published` or `dt-updated` date found in the microformats on the page. Useful for determining a `since` cutoff after sending webmentions.
 
 ```js
 import { getLatestPostDate } from '@aciccarello/webmention';
@@ -188,12 +194,16 @@ wm.fetch('https://yoursite.com/posts/all/');
 
 ## Browser usage
 
-The core API (`discoverAndSendWebmentions`, `discoverEndpoint`, `sendWebmention`, `getLatestPostDate`) is browser-compatible. The legacy `Webmention` class is excluded from the browser build as it depends on Node.js's `EventEmitter`.
+The core API (`discoverAndSendWebmentions`, `discoverEndpoint`, `sendWebmention`, `getLatestPostDate`) is browser-compatible. The legacy `Webmention` class is excluded from the browser build as it depends on Node.js's `EventEmitter`. Attempting to import it in a browser bundle will result in `undefined`.
 
 When bundling for the browser, bundlers that respect the `browser` export condition (Vite, webpack, Rollup, Parcel) will automatically use the browser entry point:
 
 ```js
+// ✅ works in browser
 import { discoverAndSendWebmentions } from '@aciccarello/webmention';
+
+// ❌ Webmention class is not available in browser builds
+import Webmention from '@aciccarello/webmention'; // undefined in browser
 ```
 
 ### CORS
@@ -278,7 +288,7 @@ A page listing multiple posts. The library reads the `h-feed` container and proc
   <article class="h-entry">
     <a class="u-url" href="https://yoursite.com/posts/a-reply/">A Reply</a>
     <time class="dt-published" datetime="2024-06-10T09:00:00Z">June 10, 2024</time>
-    <p class="p-summary">A short summary — the library will fetch the full post URL to find links.</p>
+    <p class="p-summary">A short summary — no e-content, so the library will fetch the full post URL to extract links.</p>
   </article>
 </div>
 ```
@@ -290,7 +300,7 @@ A page listing multiple posts. The library reads the `h-feed` container and proc
 - `u-url` — the canonical URL of the entry; required for the library to identify which entry it's looking at
 - `dt-published` — publication date; used for `--since` filtering
 - `e-content` — full HTML content; links inside are extracted directly
-- `p-summary` — if present instead of `e-content`, the library fetches `u-url` to get the full content
+- `p-summary` — if an entry has no `e-content`, the library fetches `u-url` to get the full page content and extract links from there
 
 ### Single post page (`h-entry`)
 

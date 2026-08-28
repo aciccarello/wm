@@ -28,11 +28,10 @@ describe('bin/wm.js CLI', () => {
       assert.fail('should have exited with non-zero code');
     } catch (err) {
       assert.equal(err.code, 1);
+      // The specific error message from the CLI
       assert.ok(
-        err.stderr.includes('required') ||
-          err.stdout.includes('required') ||
-          err.stderr.includes('URL'),
-        'should print an error about missing URL'
+        err.stderr.includes('Error: a URL or file path is required'),
+        'should print the missing URL error message'
       );
     }
   });
