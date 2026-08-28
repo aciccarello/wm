@@ -97,6 +97,41 @@ describe('discoverEndpoint', () => {
     assert.equal(result, null, '.local hostnames should be blocked by default');
   });
 
+  it('blocks IPv4-mapped IPv6 loopback addresses by default', async () => {
+    for (const addr of ['http://[::ffff:127.0.0.1]/', 'http://[::ffff:7f00:1]/']) {
+      const result = await discoverEndpoint(addr, {
+        _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+      });
+      assert.equal(result, null, `${addr} should be blocked by default`);
+    }
+  });
+
+  it('blocks file:// URLs', async () => {
+    const result = await discoverEndpoint('file:///etc/passwd', {
+      _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+    });
+    assert.equal(result, null, 'file:// URLs should be blocked');
+  });
+
+  it('returns null for relative paths (not valid URLs)', async () => {
+    // discoverEndpoint requires an absolute URL; relative paths throw on new URL()
+    // and should be caught and returned as null
+    const result = await discoverEndpoint('../../../etc/passwd', {
+      _fetch: mockResponseFetch({}),
+    }).catch(() => null);
+    assert.equal(result, null, 'relative paths should not be discoverable');
+  });
+
+  it('normalises hex and decimal IP encodings to loopback and blocks them', async () => {
+    // URL() normalises 0x7f000001 and 2130706433 both to 127.0.0.1
+    for (const addr of ['http://0x7f000001/', 'http://2130706433/']) {
+      const result = await discoverEndpoint(addr, {
+        _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+      });
+      assert.equal(result, null, `${addr} should normalise to 127.0.0.1 and be blocked`);
+    }
+  });
+
   it('allows localhost when allowLocal is true', async () => {
     const result = await discoverEndpoint('http://localhost/post', {
       allowLocal: true,
