@@ -59,8 +59,12 @@ describe('CJS legacy wrapper', () => {
     const Webmention = require('../lib/index.cjs');
     const wm = new Webmention({ send: false });
 
-    // Inject a failing _ready promise to simulate ESM load failure
-    wm._ready = Promise.reject(new Error('simulated ESM load failure'));
+    // Inject a failing _ready promise to simulate ESM load failure.
+    // Attach .catch(() => {}) immediately to prevent an unhandled rejection
+    // warning before wm.fetch() has a chance to attach its own error handler.
+    const rejected = Promise.reject(new Error('simulated ESM load failure'));
+    rejected.catch(() => {}); // suppress unhandled rejection
+    wm._ready = rejected;
 
     const err = await new Promise((resolve) => {
       wm.on('error', resolve);

@@ -51,8 +51,8 @@ describe('bin/wm.js CLI', () => {
     try {
       const { stdout } = await execFileAsync('node', [CLI, tmpHtml]);
       assert.ok(
-        stdout.includes('webmention endpoint'),
-        'should print endpoint summary line'
+        stdout.includes('0 webmention endpoints found.'),
+        'should print the summary line showing 0 endpoints'
       );
     } finally {
       await unlink(tmpHtml);

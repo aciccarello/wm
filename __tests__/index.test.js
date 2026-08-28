@@ -38,7 +38,21 @@ describe('discoverAndSendWebmentions', () => {
     );
     // h-feed fixture has 2 entries with 3 external links total
     assert.equal(results.length, 3);
-    assert.ok(results.every((r) => r.endpoint && r.source && r.target));
+    // All results come from the feed source
+    assert.ok(
+      results.every(
+        (r) =>
+          r.source === 'https://example.com/post/1' ||
+          r.source === 'https://example.com/post/2'
+      )
+    );
+    // Endpoints are derived from each target's hostname per the mock
+    assert.ok(
+      results.every(
+        (r) =>
+          r.endpoint === `https://wm.${new URL(r.target).hostname}/endpoint`
+      )
+    );
     assert.ok(results.every((r) => r.sent === false));
     // Each target gets a webmention endpoint derived from its hostname
     assert.ok(results.some((r) => r.target === 'https://target1.com/page'));

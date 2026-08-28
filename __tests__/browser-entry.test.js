@@ -1,34 +1,35 @@
-import { describe, it } from 'node:test';
+import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 
 describe('browser entry point', () => {
-  it('exports discoverAndSendWebmentions', async () => {
-    const m = await import('../lib/index.browser.js');
+  /** @type {Record<string, unknown>} */
+  let m;
+
+  before(async () => {
+    m = await import('../lib/index.browser.js');
+  });
+
+  it('exports discoverAndSendWebmentions', () => {
     assert.equal(typeof m.discoverAndSendWebmentions, 'function');
   });
 
-  it('exports discoverEndpoint', async () => {
-    const m = await import('../lib/index.browser.js');
+  it('exports discoverEndpoint', () => {
     assert.equal(typeof m.discoverEndpoint, 'function');
   });
 
-  it('exports sendWebmention', async () => {
-    const m = await import('../lib/index.browser.js');
+  it('exports sendWebmention', () => {
     assert.equal(typeof m.sendWebmention, 'function');
   });
 
-  it('exports getLatestPostDate', async () => {
-    const m = await import('../lib/index.browser.js');
+  it('exports getLatestPostDate', () => {
     assert.equal(typeof m.getLatestPostDate, 'function');
   });
 
-  it('exports clearEndpointCache', async () => {
-    const m = await import('../lib/index.browser.js');
+  it('exports clearEndpointCache', () => {
     assert.equal(typeof m.clearEndpointCache, 'function');
   });
 
-  it('does not export the legacy Webmention class', async () => {
-    const m = await import('../lib/index.browser.js');
+  it('does not export the legacy Webmention class or a default export', () => {
     assert.equal(
       m.Webmention,
       undefined,
