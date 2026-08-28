@@ -90,19 +90,23 @@ describe('parseEntries', () => {
   it('respects feedLimit on a real-world h-feed fixture (ciccarello.me/posts/all/)', async () => {
     const BASE = 'https://www.ciccarello.me';
     const feedUrl = `${BASE}/posts/all/`;
-    const html = await fixture('ciccarello-posts-all.html');
+    const feedHtml = await fixture('ciccarello-posts-all.html');
 
-    // The feed entries have only p-summary, so parseEntries will fetch each entry's full page.
-    // Inject _fetchPage to avoid real network calls — return a stub h-entry for each URL.
+    // Map each entry URL to its saved fixture file.
+    // The feed entries have only p-summary, so parseEntries fetches each entry's full page.
+    // _fetchPage is injected to serve the local fixtures instead of making real network calls.
+    const entryFixtures = {
+      [`${BASE}/posts/2026/08/27/good-idea-problems/`]: 'ciccarello-good-idea-problems.html',
+      [`${BASE}/posts/2026/08/27/omnibear-wp-fix/`]: 'ciccarello-omnibear-wp-fix.html',
+      [`${BASE}/posts/2026/08/26/supergirl-surf/`]: 'ciccarello-supergirl-surf.html',
+      [`${BASE}/posts/2026/08/25/2f0bd/`]: 'ciccarello-2f0bd.html',
+    };
     const fetchPage = async (url) => ({
-      html: `<html><body><article class="h-entry">
-        <a class="u-url" href="${url}">Post</a>
-        <div class="e-content"><p>Stub content for <a href="https://example.com/stub">stub link</a>.</p></div>
-      </article></body></html>`,
+      html: await fixture(entryFixtures[url]),
       url,
     });
 
-    const entries = await parseEntries(html, feedUrl, { feedLimit: 4, _fetchPage: fetchPage });
+    const entries = await parseEntries(feedHtml, feedUrl, { feedLimit: 4, _fetchPage: fetchPage });
 
     assert.equal(entries.length, 4, 'feedLimit: 4 should produce exactly 4 entries');
 
@@ -112,8 +116,15 @@ describe('parseEntries', () => {
     assert.equal(entries[2].url, `${BASE}/posts/2026/08/26/supergirl-surf/`);
     assert.equal(entries[3].url, `${BASE}/posts/2026/08/25/2f0bd/`);
 
-    // Each entry should have links extracted from the stub content
-    assert.ok(entries.every((e) => Array.isArray(e.links)), 'each entry should have a links array');
+    // Verify links extracted from real microformats markup in each entry fixture
+    // Entry 1: no outbound links in content
+    assert.deepEqual(entries[0].links, []);
+    // Entry 2: links to jacobandersen.dev from e-content
+    assert.ok(entries[1].links.includes('https://jacobandersen.dev/'));
+    // Entry 3: links to the Supergirl Surf Pro contest page
+    assert.ok(entries[2].links.includes('https://supergirlsurfpro.com/surf-contest/'));
+    // Entry 4: in-reply-to artlung.com post (interaction property link)
+    assert.ok(entries[3].links.includes('https://artlung.com/blog/2026/08/24/chomp/'));
   });
 });
 
