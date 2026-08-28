@@ -14,6 +14,7 @@ Options:
   --limit <n>       Max links per entry to check for endpoints (default: 10)
   --feed-limit <n>  Max number of feed entries to process
   --since <date>    ISO 8601 date string; only entries published after this date
+  --allow-local     Allow discovery against localhost and private IP addresses
   --debug           Print debug output
   --version         Print version and exit
   --help            Print this help and exit`;
@@ -23,13 +24,14 @@ try {
   ({ values, positionals } = parseArgs({
     args: process.argv.slice(2),
     options: {
-      send:       { type: 'boolean', default: false },
-      limit:      { type: 'string' },
+      send:         { type: 'boolean', default: false },
+      limit:        { type: 'string' },
       'feed-limit': { type: 'string' },
-      since:      { type: 'string' },
-      debug:      { type: 'boolean', default: false },
-      version:    { type: 'boolean', default: false },
-      help:       { type: 'boolean', default: false },
+      since:        { type: 'string' },
+      'allow-local': { type: 'boolean', default: false },
+      debug:        { type: 'boolean', default: false },
+      version:      { type: 'boolean', default: false },
+      help:         { type: 'boolean', default: false },
     },
     allowPositionals: true,
   }));
@@ -64,6 +66,7 @@ const opts = {
   feedLimit,
   send: values.send,
   since: values.since,
+  allowLocal: values['allow-local'],
 };
 
 let count = 0;

@@ -18,6 +18,8 @@ export interface SendWebmentionsOptions {
   ignoredHosts?: string[];
   /** ISO 8601 date string; only entries published strictly after this date are included */
   since?: string;
+  /** If true, allow discovery against localhost, .local, and private IP addresses. Default: false */
+  allowLocal?: boolean;
 }
 
 export interface SendResult {
@@ -44,7 +46,7 @@ export declare function discoverAndSendWebmentions(
  */
 export declare function discoverEndpoint(
   targetUrl: string,
-  opts?: { ignoredHosts?: Set<string> }
+  opts?: { ignoredHosts?: Set<string>; allowLocal?: boolean }
 ): Promise<{ target: string; endpoint: string } | null>;
 
 /**

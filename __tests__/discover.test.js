@@ -67,6 +67,45 @@ describe('discoverEndpoint', () => {
     assert.equal(result, null);
   });
 
+  it('blocks localhost by default', async () => {
+    const result = await discoverEndpoint('http://localhost/admin', {
+      _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+    });
+    assert.equal(result, null, 'localhost should be blocked by default');
+  });
+
+  it('blocks private IPv4 addresses by default', async () => {
+    for (const ip of ['http://192.168.1.1/', 'http://10.0.0.1/', 'http://172.16.0.1/']) {
+      const result = await discoverEndpoint(ip, {
+        _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+      });
+      assert.equal(result, null, `${ip} should be blocked by default`);
+    }
+  });
+
+  it('blocks IPv6 loopback [::1] by default', async () => {
+    const result = await discoverEndpoint('http://[::1]/post', {
+      _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+    });
+    assert.equal(result, null, 'IPv6 loopback should be blocked by default');
+  });
+
+  it('blocks .local mDNS hostnames by default', async () => {
+    const result = await discoverEndpoint('http://mydevice.local/post', {
+      _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+    });
+    assert.equal(result, null, '.local hostnames should be blocked by default');
+  });
+
+  it('allows localhost when allowLocal is true', async () => {
+    const result = await discoverEndpoint('http://localhost/post', {
+      allowLocal: true,
+      _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="http://localhost/wm"></body></html>', url: 'http://localhost/post' }),
+    });
+    assert.ok(result, 'localhost should be discoverable when allowLocal is true');
+    assert.equal(result.endpoint, 'http://localhost/wm');
+  });
+
   it('matches subdomains when ignored host entry has a leading dot', async () => {
     const ignoredHosts = new Set(['.github.com']);
     const subdomain = await discoverEndpoint('https://gist.github.com/user/abc', { ignoredHosts });
