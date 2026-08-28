@@ -38,14 +38,6 @@ export interface SendWebmentionsOptions {
   log?: (event: LogEvent) => void;
 }
 
-export interface SendResult {
-  source: string;
-  target: string;
-  endpoint: string;
-  status: number | null;
-  error: Error | null;
-}
-
 /**
  * Sends webmentions for all outbound links found in the h-feed or h-entry at the given URL.
  * Yields a result object for each discovered webmention endpoint.
