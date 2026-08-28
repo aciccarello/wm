@@ -49,4 +49,14 @@ describe('discoverEndpoint', () => {
     });
     assert.equal(result?.endpoint, 'https://header-endpoint.com/wm');
   });
+
+  it('recognises http://webmention.org/ as a legacy rel alias in Link headers', async () => {
+    const result = await discoverEndpoint('https://target.com/legacy', {
+      _fetch: mockResponseFetch({
+        headers: { link: '<https://endpoint.com/wm>; rel="http://webmention.org/"' },
+      }),
+    });
+    assert.ok(result);
+    assert.equal(result.endpoint, 'https://endpoint.com/wm');
+  });
 });
