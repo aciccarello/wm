@@ -1,5 +1,5 @@
 export interface LogEvent {
-  type: 'entry' | 'endpoint:found' | 'endpoint:none' | string;
+  type: 'entry' | 'endpoint:found' | 'endpoint:none' | 'send:error' | string;
   [key: string]: unknown;
 }
 
@@ -21,7 +21,7 @@ export interface SendWebmentionsOptions {
   send?: boolean;
   /** Additional hostnames to skip during endpoint discovery */
   ignoredHosts?: string[];
-  /** ISO 8601 date string; only entries published strictly after this date are included */
+  /** ISO 8601 date string; only entries published or updated strictly after this date are included */
   since?: string;
   /** If true, allow discovery against localhost, .local, and private IP addresses. Default: false */
   allowLocal?: boolean;
@@ -40,6 +40,10 @@ export interface SendResult {
 /**
  * Sends webmentions for all outbound links found in the h-feed or h-entry at the given URL.
  * Yields a result object for each discovered webmention endpoint.
+ *
+ * Fetching the source page is fatal — if it fails the generator throws.
+ * Per-target discovery failures are non-fatal and emit an 'endpoint:none' log event.
+ * Send failures are non-fatal: the result is yielded with error set and a 'send:error' log event is emitted.
  */
 export declare function discoverAndSendWebmentions(
   url: string,
@@ -49,16 +53,19 @@ export declare function discoverAndSendWebmentions(
 /**
  * Discovers the webmention endpoint for a single target URL.
  * Checks the HTTP Link header first, then the HTML body.
- * Returns null if the host is ignored or no endpoint is found.
+ * Returns null if the host is ignored, is a local/private address, or no endpoint is found.
+ * Returns null for invalid URLs rather than throwing.
+ * The discovered endpoint URL is also validated against local-address rules to prevent SSRF.
  */
 export declare function discoverEndpoint(
   targetUrl: string,
-  opts?: { ignoredHosts?: Set<string>; allowLocal?: boolean }
+  opts?: { ignoredHosts?: string[]; allowLocal?: boolean }
 ): Promise<{ target: string; endpoint: string } | null>;
 
 /**
  * Sends a single webmention via HTTP POST to the given endpoint.
  * Never throws — errors are returned in the result object.
+ * A 30-second timeout is applied by default.
  */
 export declare function sendWebmention(
   source: string,
@@ -70,6 +77,13 @@ export declare function sendWebmention(
  * Clears the endpoint discovery cache. Primarily useful for testing.
  */
 export declare function clearEndpointCache(): void;
+
+/**
+ * Returns the most recent dt-published date found in the parsed microformats.
+ * Useful for callers that need to determine a cutoff date for the `since` option.
+ * Only reads dt-published, not dt-updated.
+ */
+export declare function getLatestPostDate(html: string, url: string): Promise<Date | null>;
 
 export declare class Webmention {
   mentions: Array<{ url: string; links: string[] }>;

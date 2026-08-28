@@ -316,11 +316,12 @@ describe('webmention.rocks test 22: Webmention endpoint is relative to the path'
 });
 
 describe('webmention.rocks test 23: Redirect target with relative endpoint (integration)', () => {
-  it('follows redirect and resolves relative endpoint against final URL', async () => {
+  it('follows redirect and resolves relative endpoint against final URL', { timeout: 10000, skip: process.env.CI ? 'skipped in CI' : false }, async () => {
     // This test hits the live webmention.rocks site.
     // The URL redirects; the final page advertises a relative webmention endpoint.
     // Native fetch follows the redirect and response.url is the final URL.
     // The endpoint URL changes per request (one-time keys), so we only assert non-null.
+    // Skipped in CI (set CI=true) to avoid flakiness from network unavailability.
     const result = await discoverEndpoint(`${BASE}/test/23/page`);
     assert.ok(result, 'expected a non-null result from live webmention.rocks test 23');
     assert.ok(typeof result.endpoint === 'string' && result.endpoint.length > 0,

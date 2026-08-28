@@ -110,4 +110,16 @@ describe('Webmention (legacy class)', () => {
     assert.ok(logEvents.every((e) => typeof e === 'object' && typeof e.type === 'string'),
       'each log event should have a type string');
   });
+
+  it('load() with HTML containing no h-entry emits end without error (#15)', async () => {
+    const html = `<!DOCTYPE html><html><body><p>plain page, no microformats</p></body></html>`;
+    const wm = new Webmention();
+    await new Promise((resolve, reject) => {
+      wm.on('end', resolve);
+      wm.on('error', reject);
+      wm.load(html);
+    });
+    assert.equal(wm.url, '');
+    assert.equal(wm.endpoints.length, 0);
+  });
 });

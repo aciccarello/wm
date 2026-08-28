@@ -242,4 +242,62 @@ describe('discoverAndSendWebmentions', () => {
     assert.ok(noneEvent, 'should log when no endpoint is found');
     assert.equal(noneEvent.target, 'https://no-wm-target.com/page');
   });
+
+  it('throws when the initial source page fetch fails (#14)', async (t) => {
+    setupFetch(t, async () => { throw new Error('network error'); });
+    await assert.rejects(
+      () => collect(discoverAndSendWebmentions('https://example.com/feed')),
+      /network error/,
+      'fetchPage failure should throw out of the generator'
+    );
+  });
+
+  it('filters links from uppercase hostnames matching source (#16)', async (t) => {
+    // URL() normalises EXAMPLE.COM to example.com, so self-link filtering works
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/post/1">Post</a>
+        <div class="e-content">
+          <a href="HTTPS://EXAMPLE.COM/other">uppercase self-link</a>
+          <a href="https://external.com/page">external</a>
+        </div>
+      </article>
+    </body></html>`;
+
+    setupFetch(t, async (url) => {
+      if (url === 'https://example.com/post/1') return new Response(html, {});
+      return new Response('<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>', {});
+    });
+
+    const results = await collect(discoverAndSendWebmentions('https://example.com/post/1'));
+    assert.ok(results.every((r) => !r.target.toLowerCase().includes('example.com')),
+      'uppercase self-links should be filtered');
+  });
+
+  it('emits send:error log event when send fails (#29)', async (t) => {
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/post/1">Post</a>
+        <div class="e-content"><a href="https://target.com/page">link</a></div>
+      </article>
+    </body></html>`;
+
+    setupFetch(t, async (url, opts) => {
+      if (url === 'https://example.com/post/1') return new Response(html, {});
+      if (opts?.method === 'POST') return new Response('', { status: 500 });
+      return new Response('<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>', {});
+    });
+
+    const logEvents = [];
+    const results = await collect(discoverAndSendWebmentions('https://example.com/post/1', {
+      send: true,
+      log: (e) => logEvents.push(e),
+    }));
+
+    const sendError = logEvents.find((e) => e.type === 'send:error');
+    assert.ok(sendError, 'should emit send:error log event on send failure');
+    assert.equal(sendError.target, 'https://target.com/page');
+    assert.ok(results[0].error instanceof Error, 'result.error should be set');
+    assert.equal(results[0].sent, false);
+  });
 });

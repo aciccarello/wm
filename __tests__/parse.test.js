@@ -363,6 +363,34 @@ describe('parseEntries', () => {
     const entries = await parseEntries(html, 'https://example.com/post/1');
     assert.equal(entries.length, 0, 'entry with no u-url cannot match page URL, yields no entries');
   });
+
+  it('finds matching entry when fetched page u-url has a trailing slash added by redirect', async () => {
+    // #11: if fetchPage follows a redirect and the final URL gains a trailing slash,
+    // findMatchingEntry should still match the entry.
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/1">Post</a>
+          <p class="p-summary">Summary only</p>
+        </article>
+      </div>
+    </body></html>`;
+
+    // The full page u-url has a trailing slash (post-redirect URL)
+    const fullHtml = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/post/1/">Post</a>
+        <div class="e-content"><a href="https://target.com/page">link</a></div>
+      </article>
+    </body></html>`;
+
+    // fetchPage returns the redirected URL with trailing slash
+    const fetchPage = async () => ({ html: fullHtml, url: 'https://example.com/post/1/' });
+    const entries = await parseEntries(html, 'https://example.com/', { _fetchPage: fetchPage });
+    assert.equal(entries.length, 1);
+    assert.ok(entries[0].links.includes('https://target.com/page'),
+      'should extract links despite trailing slash redirect');
+  });
 });
 
 describe('getLatestPostDate', () => {
@@ -386,5 +414,23 @@ describe('getLatestPostDate', () => {
     const html = `<!DOCTYPE html><html><body><p>no dates</p></body></html>`;
     const date = await getLatestPostDate(html, 'https://example.com/');
     assert.equal(date, null);
+  });
+
+  it('only reads dt-published, not dt-updated', async () => {
+    // #12: getLatestPostDate intentionally only reads dt-published.
+    // The since filter reads both; this function is used to find the published cutoff.
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <time class="dt-published" datetime="2024-01-10">Jan 10</time>
+          <time class="dt-updated" datetime="2024-06-01">Jun 1</time>
+        </article>
+      </div>
+    </body></html>`;
+    const date = await getLatestPostDate(html, 'https://example.com/');
+    assert.ok(date instanceof Date);
+    // Should return the published date, not the later updated date
+    assert.equal(date.toISOString().slice(0, 10), '2024-01-10',
+      'getLatestPostDate reads dt-published only, not dt-updated');
   });
 });

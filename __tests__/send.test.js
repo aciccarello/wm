@@ -43,4 +43,15 @@ describe('sendWebmention', () => {
     assert.ok(result.error instanceof Error);
     assert.equal(result.status, null);
   });
+
+  it('passes AbortSignal.timeout to the fetch call', async (t) => {
+    // #27: verify that a timeout signal is included in the request
+    let capturedSignal = null;
+    setupFetch(t, async (url, opts) => {
+      capturedSignal = opts?.signal ?? null;
+      return { ok: true, status: 202 };
+    });
+    await sendWebmention('https://source.com/', 'https://target.com/', 'https://endpoint.com/wm');
+    assert.ok(capturedSignal instanceof AbortSignal, 'should pass an AbortSignal to fetch');
+  });
 });

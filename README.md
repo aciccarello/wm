@@ -87,14 +87,32 @@ for await (const result of discoverAndSendWebmentions('https://yoursite.com/post
 
 ### `discoverEndpoint(targetUrl, opts)` — single URL discovery
 
-Finds the webmention endpoint for one URL. Checks the HTTP `Link` header first, then the HTML body.
+Finds the webmention endpoint for one URL. Checks the HTTP `Link` header first, then the HTML body. Returns `null` for invalid URLs, ignored hosts, local/private addresses, or when no endpoint is found. The discovered endpoint URL is also validated against local-address rules to prevent SSRF.
 
 ```js
 import { discoverEndpoint } from '@aciccarello/webmention';
 
 const result = await discoverEndpoint('https://example.com/some-post');
 if (result) {
+  console.log(result.target);   // 'https://example.com/some-post'
   console.log(result.endpoint); // 'https://webmention.example.com/endpoint'
+}
+```
+
+### `getLatestPostDate(html, url)` — find most recent published date
+
+Returns the most recent `dt-published` date found in the microformats on the page. Useful for determining a `since` cutoff after sending webmentions. Only reads `dt-published`, not `dt-updated`.
+
+```js
+import { getLatestPostDate } from '@aciccarello/webmention';
+import { fetchPage } from '@aciccarello/webmention/fetch'; // internal, not exported
+
+// Typical usage: fetch the page, find the latest date, store it
+const { html, url } = await fetch('https://yoursite.com/posts/all/')
+  .then(r => r.text().then(html => ({ html, url: r.url })));
+const latest = await getLatestPostDate(html, url);
+if (latest) {
+  console.log('Latest post date:', latest.toISOString());
 }
 ```
 

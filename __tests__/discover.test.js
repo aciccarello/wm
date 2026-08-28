@@ -153,4 +153,55 @@ describe('discoverEndpoint', () => {
     assert.equal(apex, null, 'apex domain matching ignored .host should be skipped');
     assert.equal(unrelated, null, 'unrelated domain should not be skipped (null only because no endpoint)');
   });
+
+  it('returns null for invalid URLs rather than throwing', async () => {
+    // #10: discoverEndpoint must not throw on bad input
+    assert.equal(await discoverEndpoint('not a url'), null);
+    assert.equal(await discoverEndpoint(''), null);
+    assert.equal(await discoverEndpoint('../relative'), null);
+  });
+
+  it('accepts ignoredHosts as a string array', async () => {
+    // #26: both string[] and Set<string> should work
+    const result = await discoverEndpoint('https://example.com/post', {
+      ignoredHosts: ['example.com'],
+    });
+    assert.equal(result, null, 'string array ignoredHosts should work');
+  });
+
+  it('blocks local addresses discovered as endpoints (SSRF prevention)', async () => {
+    // #8: a malicious page advertising an internal endpoint should be blocked
+    const result = await discoverEndpoint('https://attacker.com/post', {
+      _fetch: mockResponseFetch({
+        headers: { link: '<http://localhost/admin>; rel="webmention"' },
+      }),
+    });
+    assert.equal(result, null, 'endpoint pointing at localhost should be blocked');
+  });
+
+  it('allows local endpoint when allowLocal is true', async () => {
+    const result = await discoverEndpoint('http://localhost/post', {
+      allowLocal: true,
+      _fetch: mockResponseFetch({
+        headers: { link: '<http://localhost/wm>; rel="webmention"' },
+        url: 'http://localhost/post',
+      }),
+    });
+    assert.ok(result, 'local endpoint allowed when allowLocal is true');
+    assert.equal(result.endpoint, 'http://localhost/wm');
+  });
+
+  it('blocks IPv4-mapped IPv6 addresses for private ranges', async () => {
+    // #2: extends beyond just loopback
+    for (const addr of [
+      'http://[::ffff:192.168.1.1]/',
+      'http://[::ffff:10.0.0.1]/',
+      'http://[::ffff:172.16.0.1]/',
+    ]) {
+      const result = await discoverEndpoint(addr, {
+        _fetch: mockResponseFetch({ body: '<html><body><link rel="webmention" href="/wm"></body></html>' }),
+      });
+      assert.equal(result, null, `${addr} should be blocked`);
+    }
+  });
 });

@@ -1,8 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 
 const require = createRequire(import.meta.url);
+const execFileAsync = promisify(execFile);
 
 describe('CJS legacy wrapper', () => {
   it('can be require()d and returns a Webmention class', () => {
@@ -14,27 +17,41 @@ describe('CJS legacy wrapper', () => {
     assert.ok(typeof wm.on === 'function', 'instance should be an EventEmitter');
   });
 
-  it('emits a deprecation warning when require()d', () => {
-    const warnings = [];
-    const originalEmit = process.emit.bind(process);
-    process.emit = (event, ...args) => {
-      if (event === 'warning') warnings.push(args[0]);
-      return originalEmit(event, ...args);
-    };
-    try {
-      // Re-require to trigger the warning (module may already be cached)
-      // Clear cache by checking if warning was already emitted in the first test
-      require('../lib/index.cjs');
-    } finally {
-      process.emit = originalEmit;
-    }
-    // The warning should have been emitted on first require
-    // We check it was emitted during the module's lifetime
-    assert.ok(true, 'deprecation warning mechanism exists (checked by import)');
+  it('emits a DEP_WEBMENTION_CJS deprecation warning when require()d (#18)', async () => {
+    // Use a child process to guarantee the module is freshly loaded
+    const script = `
+      process.on('warning', (w) => {
+        if (w.code === 'DEP_WEBMENTION_CJS') process.exit(0);
+      });
+      require(${JSON.stringify(new URL('../lib/index.cjs', import.meta.url).pathname)});
+      setTimeout(() => process.exit(1), 500);
+    `;
+    const { status } = await execFileAsync('node', ['--eval', script], { encoding: 'utf8' })
+      .then(() => ({ status: 0 }))
+      .catch((e) => ({ status: e.code }));
+    assert.equal(status, 0, 'DEP_WEBMENTION_CJS warning should be emitted on require()');
   });
 
   it('named Webmention export also works', () => {
     const { Webmention } = require('../lib/index.cjs');
     assert.equal(typeof Webmention, 'function');
+  });
+
+  it('emits error event when ESM load fails (#17)', async () => {
+    // The CJS wrapper defers load to an async ESM import.
+    // If _ready rejects (simulated by overriding the load promise), errors should
+    // surface as error events rather than being silently swallowed.
+    const Webmention = require('../lib/index.cjs');
+    const wm = new Webmention({ send: false });
+
+    // Inject a failing _ready promise to simulate ESM load failure
+    wm._ready = Promise.reject(new Error('simulated ESM load failure'));
+
+    const err = await new Promise((resolve) => {
+      wm.on('error', resolve);
+      wm.fetch('https://example.com/');
+    });
+    assert.ok(err instanceof Error);
+    assert.match(err.message, /simulated ESM load failure/);
   });
 });
