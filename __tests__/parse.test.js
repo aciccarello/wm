@@ -123,7 +123,7 @@ describe('parseEntries', () => {
     assert.equal(entries.length, 2);
   });
 
-  it('applies since before feedLimit so the limit applies to the already-filtered set', async () => {
+  it('feedLimit applies after since filtering so all matching entries are counted before limiting', async () => {
     // Feed has 3 entries: 2 new, 1 old. With since + feedLimit:2, we should
     // get both new entries. If feedLimit were applied first, we might only see 1.
     const html = `<!DOCTYPE html><html><body>
@@ -294,7 +294,7 @@ describe('parseEntries', () => {
     assert.equal(entries.length, 0);
   });
 
-  it('respects feedLimit on a real-world h-feed fixture (ciccarello.me/posts/all/)', async () => {
+  it('respects feedLimit when entries require fetching full pages (real-world fixture)', async () => {
     const BASE = 'https://www.ciccarello.me';
     const feedUrl = `${BASE}/posts/all/`;
     const feedHtml = await fixture('ciccarello-posts-all.html');
@@ -351,7 +351,7 @@ describe('parseEntries', () => {
     assert.deepEqual(entries[0].links, []);
   });
 
-  it('uses the feed URL as the entry URL when h-entry has no u-url', async () => {
+  it('returns no entries when h-entry has no u-url and cannot match page URL', async () => {
     // Test #16: h-entry with no u-url — entryUrl falls back to the page URL
     const html = `<!DOCTYPE html><html><body>
       <article class="h-entry">

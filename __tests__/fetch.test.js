@@ -48,7 +48,7 @@ describe('fetchPage', () => {
     }
   });
 
-  it('throws on HTTP error status', async (t) => {
+  it('rejects when response status is not ok', async (t) => {
     setupFetch(t, async () => ({
       ok: false,
       status: 404,

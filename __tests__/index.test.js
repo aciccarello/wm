@@ -248,7 +248,7 @@ describe('discoverAndSendWebmentions', () => {
     assert.equal(noneEvent.target, 'https://no-wm-target.com/page');
   });
 
-  it('throws when the initial source page fetch fails (#14)', async (t) => {
+  it('throws when the initial source page fetch fails', async (t) => {
     setupFetch(t, async () => { throw new Error('network error'); });
     await assert.rejects(
       () => collect(discoverAndSendWebmentions('https://example.com/feed')),
@@ -257,7 +257,7 @@ describe('discoverAndSendWebmentions', () => {
     );
   });
 
-  it('filters links from uppercase hostnames matching source (#16)', async (t) => {
+  it('filters links when source hostname differs only by case', async (t) => {
     // URL() normalises EXAMPLE.COM to example.com, so self-link filtering works
     const html = `<!DOCTYPE html><html><body>
       <article class="h-entry">
@@ -279,7 +279,7 @@ describe('discoverAndSendWebmentions', () => {
       'uppercase self-links should be filtered');
   });
 
-  it('emits send:error log event when send fails (#29)', async (t) => {
+  it('emits send:error log event when the endpoint returns an error', async (t) => {
     const html = `<!DOCTYPE html><html><body>
       <article class="h-entry">
         <a class="u-url" href="https://example.com/post/1">Post</a>
@@ -306,7 +306,7 @@ describe('discoverAndSendWebmentions', () => {
     assert.equal(results[0].sent, false);
   });
 
-  it('uses a custom fetch function when provided via opts.fetch', async () => {
+  it('uses fetchWrapper option to make all HTTP requests', async () => {
     const html = `<!DOCTYPE html><html><body>
       <article class="h-entry">
         <a class="u-url" href="https://example.com/post/1">Post</a>

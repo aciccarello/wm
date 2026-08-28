@@ -17,7 +17,7 @@ describe('CJS legacy wrapper', () => {
     assert.ok(typeof wm.on === 'function', 'instance should be an EventEmitter');
   });
 
-  it('emits a DEP_WEBMENTION_CJS deprecation warning when require()d (#18)', async () => {
+  it('emits a DEP_WEBMENTION_CJS deprecation warning when require()d', async () => {
     // Use a child process to guarantee the module is freshly loaded
     const script = `
       process.on('warning', (w) => {
@@ -37,7 +37,7 @@ describe('CJS legacy wrapper', () => {
     assert.equal(typeof Webmention, 'function');
   });
 
-  it('emits error event when ESM load fails (#17)', async () => {
+  it('emits error event when ESM load fails', async () => {
     // The CJS wrapper defers load to an async ESM import.
     // If _ready rejects (simulated by overriding the load promise), errors should
     // surface as error events rather than being silently swallowed.

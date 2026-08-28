@@ -55,7 +55,7 @@ describe('sendWebmention', () => {
     assert.ok(capturedSignal instanceof AbortSignal, 'should pass an AbortSignal to fetch');
   });
 
-  it('accepts fetchWrapper as a public option (not _fetch)', async (t) => {
+  it('uses fetchWrapper option to make HTTP requests', async (t) => {
     let called = false;
     const result = await sendWebmention(
       'https://source.com/post',

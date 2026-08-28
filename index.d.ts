@@ -27,6 +27,8 @@ export interface SendWebmentionsOptions {
   allowLocal?: boolean;
   /** Custom fetch implementation for all HTTP requests. Useful for proxying requests in browser environments. */
   fetchWrapper?: typeof fetch;
+  /** Pre-fetched HTML; if provided the url argument is used as the base URL and no fetch is made for the source page */
+  html?: string;
   /** Optional callback for structured log events during processing */
   log?: (event: LogEvent) => void;
 }
@@ -73,7 +75,7 @@ export declare function sendWebmention(
   source: string,
   target: string,
   endpoint: string,
-  opts?: { fetchWrapper?: typeof fetch }
+  opts?: { fetchWrapper?: typeof fetch; timeoutMs?: number }
 ): Promise<SendResult>;
 
 /**

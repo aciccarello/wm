@@ -208,7 +208,7 @@ describe('discoverEndpoint', () => {
     }
   });
 
-  it('accepts fetchWrapper as a public option (not _fetch)', async () => {
+  it('uses fetchWrapper option to make HTTP requests', async () => {
     let called = false;
     const result = await discoverEndpoint('https://target.com/post-wrapper', {
       fetchWrapper: async (url) => {

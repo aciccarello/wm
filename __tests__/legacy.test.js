@@ -34,7 +34,7 @@ describe('Webmention (legacy class)', () => {
     assert.ok(Array.isArray(wm.mentions));
   });
 
-  it('load() processes raw HTML without fetching', async () => {
+  it('load() parses provided HTML without fetching the source URL', async () => {
     const html = `<!DOCTYPE html><html><body>
       <article class="h-entry">
         <a class="u-url" href="https://example.com/post/1">Post</a>
@@ -53,7 +53,7 @@ describe('Webmention (legacy class)', () => {
     assert.equal(wm.endpoints.length, 0);
   });
 
-  it('load() discovers endpoints for external links without making a top-level fetch', async (t) => {
+  it('load() discovers webmention endpoints for links without fetching the source page', async (t) => {
     const html = `<!DOCTYPE html><html><body>
       <article class="h-entry">
         <a class="u-url" href="https://example.com/post/1">Post</a>
@@ -83,7 +83,7 @@ describe('Webmention (legacy class)', () => {
     assert.equal(sourceFetches.length, 0, 'load() should not fetch the source URL');
   });
 
-  it('emits log events during processing', async (t) => {
+  it('emits structured log events with a type property during fetch processing', async (t) => {
     const html = `<!DOCTYPE html><html><body>
       <article class="h-entry">
         <a class="u-url" href="https://example.com/post/1">Post</a>
@@ -114,7 +114,7 @@ describe('Webmention (legacy class)', () => {
       'each log event should have a type string');
   });
 
-  it('load() with HTML containing no h-entry emits end without error (#15)', async () => {
+  it('load() with HTML containing no h-entry emits end without error', async () => {
     const html = `<!DOCTYPE html><html><body><p>plain page, no microformats</p></body></html>`;
     const wm = new Webmention();
     await new Promise((resolve, reject) => {
