@@ -1,53 +1,69 @@
 #!/usr/bin/env node
-import yargs from 'yargs';
-import { hideBin } from 'yargs/helpers';
+import { parseArgs } from 'node:util';
+import { readFile } from 'node:fs/promises';
 import { sendWebmentions } from '../lib/index.js';
-import { createRequire } from 'node:module';
 
-const require = createRequire(import.meta.url);
-const { version } = require('../package.json');
+const { version } = JSON.parse(
+  await readFile(new URL('../package.json', import.meta.url), 'utf8')
+);
 
-const argv = yargs(hideBin(process.argv))
-  .usage('Usage: $0 <url> [options]')
-  .option('send', {
-    type: 'boolean',
-    default: false,
-    description: 'Actually send webmentions (default: dry run)',
-  })
-  .option('limit', {
-    type: 'number',
-    default: 10,
-    description: 'Max links per entry to check for endpoints',
-  })
-  .option('feed-limit', {
-    type: 'number',
-    description: 'Max number of feed entries to process',
-  })
-  .option('since', {
-    type: 'string',
-    description: 'ISO 8601 date string; only send webmentions for entries published after this date',
-  })
-  .option('debug', {
-    type: 'boolean',
-    default: false,
-    description: 'Print debug output',
-  })
-  .version(version)
-  .help()
-  .parseSync();
+const USAGE = `Usage: wm <url> [options]
 
-const [url] = argv._;
+Options:
+  --send            Actually send webmentions (default: dry run)
+  --limit <n>       Max links per entry to check for endpoints (default: 10)
+  --feed-limit <n>  Max number of feed entries to process
+  --since <date>    ISO 8601 date string; only entries published after this date
+  --debug           Print debug output
+  --version         Print version and exit
+  --help            Print this help and exit`;
 
-if (!url) {
-  console.error('Error: a URL or file path is required');
+let values, positionals;
+try {
+  ({ values, positionals } = parseArgs({
+    args: process.argv.slice(2),
+    options: {
+      send:       { type: 'boolean', default: false },
+      limit:      { type: 'string' },
+      'feed-limit': { type: 'string' },
+      since:      { type: 'string' },
+      debug:      { type: 'boolean', default: false },
+      version:    { type: 'boolean', default: false },
+      help:       { type: 'boolean', default: false },
+    },
+    allowPositionals: true,
+  }));
+} catch (err) {
+  console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
 }
 
+if (values.help) {
+  console.log(USAGE);
+  process.exit(0);
+}
+
+if (values.version) {
+  console.log(version);
+  process.exit(0);
+}
+
+const [url] = positionals;
+
+if (!url) {
+  console.error('Error: a URL or file path is required\n');
+  console.error(USAGE);
+  process.exit(1);
+}
+
+const limit = values.limit != null ? Number(values.limit) : 10;
+const feedLimit = values['feed-limit'] != null ? Number(values['feed-limit']) : undefined;
+
 const opts = {
-  limit: argv.limit,
-  feedLimit: argv['feed-limit'],
-  send: argv.send,
-  since: argv.since,
+  limit,
+  feedLimit,
+  send: values.send,
+  since: values.since,
 };
 
 let count = 0;
@@ -55,7 +71,7 @@ let count = 0;
 try {
   for await (const result of sendWebmentions(String(url), opts)) {
     count++;
-    if (argv.debug) {
+    if (values.debug) {
       console.log(JSON.stringify(result));
     } else if (result.sent) {
       console.log(`✓ sent  ${result.source} → ${result.target}`);
