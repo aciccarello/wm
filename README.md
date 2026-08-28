@@ -16,7 +16,7 @@ Note that RSS/Atom feed support was dropped.
 npm install @aciccarello/webmention
 ```
 
-Requires Node.js 22 or later.
+Requires Node.js 22 or later for CLI and Node.js usage. The core API is also compatible with browser environments via a bundler — see [Browser usage](#browser-usage).
 
 ## CLI Usage
 
@@ -154,6 +154,47 @@ wm.on('sent', (result) => {
 wm.on('end', () => console.log('done'));
 wm.fetch('https://yoursite.com/posts/all/');
 ```
+
+## Browser usage
+
+The core API (`discoverAndSendWebmentions`, `discoverEndpoint`, `sendWebmention`, `getLatestPostDate`) is browser-compatible. The legacy `Webmention` class is excluded from the browser build as it depends on Node.js's `EventEmitter`.
+
+When bundling for the browser, bundlers that respect the `browser` export condition (Vite, webpack, Rollup, Parcel) will automatically use the browser entry point:
+
+```js
+import { discoverAndSendWebmentions } from '@aciccarello/webmention';
+```
+
+### CORS
+
+`discoverEndpoint` fetches third-party URLs to find webmention endpoints. In a browser these requests are subject to [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS) — most personal sites do not set `Access-Control-Allow-Origin` headers, so direct discovery will be blocked.
+
+The solution is to route discovery requests through a same-origin proxy on your server using the `fetchWrapper` option:
+
+```js
+import { discoverAndSendWebmentions } from '@aciccarello/webmention';
+
+// Route discovery fetches through your server-side proxy.
+// The proxy fetches the target URL server-side and returns the response.
+// Send requests go directly to the endpoint (same-origin POST is fine).
+const fetchWrapper = async (url, opts) => {
+  if (opts?.method === 'POST') {
+    // Send webmentions directly — no CORS issue for POST to a known endpoint
+    return fetch(url, opts);
+  }
+  // Proxy GET requests for endpoint discovery
+  return fetch(`/api/webmention-proxy?url=${encodeURIComponent(url)}`);
+};
+
+for await (const result of discoverAndSendWebmentions('https://yoursite.com/feed', {
+  send: true,
+  fetchWrapper,
+})) {
+  console.log(result);
+}
+```
+
+Your proxy endpoint (`/api/webmention-proxy`) should fetch the requested URL server-side and return the response body and headers (particularly `Link` headers, which carry webmention endpoint declarations).
 
 ## Migrating from `@remy/webmention`
 
