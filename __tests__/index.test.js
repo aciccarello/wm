@@ -137,4 +137,51 @@ describe('sendWebmentions', () => {
     assert.ok(!results.some((r) => r.source === 'https://example.com/post/old'),
       'old post should be filtered out');
   });
+
+  it('sends webmentions and reports sent=true when send:true', async (t) => {
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/post/1">Post</a>
+        <div class="e-content"><a href="https://target.com/page">link</a></div>
+      </article>
+    </body></html>`;
+
+    setupFetch(t, async (url, opts) => {
+      if (url === 'https://example.com/post/1') return new Response(html, {});
+      if (opts?.method === 'POST') return new Response('', { status: 202 });
+      return new Response(
+        '<html><body><link rel="webmention" href="https://wm.test/endpoint"></body></html>',
+        {}
+      );
+    });
+
+    const results = await collect(sendWebmentions('https://example.com/post/1', { send: true }));
+    assert.ok(results.length > 0, 'should yield at least one result');
+    assert.ok(results.every((r) => r.sent === true), 'all results should be marked sent');
+    assert.ok(results.every((r) => r.status === 202), 'status should be 202');
+    assert.ok(results.every((r) => r.error === null), 'no errors');
+  });
+
+  it('reports sent=false and error when the endpoint returns an error status', async (t) => {
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/post/1">Post</a>
+        <div class="e-content"><a href="https://target.com/page">link</a></div>
+      </article>
+    </body></html>`;
+
+    setupFetch(t, async (url, opts) => {
+      if (url === 'https://example.com/post/1') return new Response(html, {});
+      if (opts?.method === 'POST') return new Response('', { status: 500 });
+      return new Response(
+        '<html><body><link rel="webmention" href="https://wm.test/endpoint"></body></html>',
+        {}
+      );
+    });
+
+    const results = await collect(sendWebmentions('https://example.com/post/1', { send: true }));
+    assert.ok(results.length > 0);
+    assert.ok(results.every((r) => r.sent === false), 'sent should be false on error');
+    assert.ok(results.every((r) => r.error instanceof Error), 'error should be set');
+  });
 });

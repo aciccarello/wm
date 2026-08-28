@@ -59,4 +59,24 @@ describe('discoverEndpoint', () => {
     assert.ok(result);
     assert.equal(result.endpoint, 'https://endpoint.com/wm');
   });
+
+  it('returns null when the target fetch throws a network error', async () => {
+    const result = await discoverEndpoint('https://unreachable.example.com/post', {
+      _fetch: async () => { throw new Error('network error'); },
+    });
+    assert.equal(result, null);
+  });
+
+  it('matches subdomains when ignored host entry has a leading dot', async () => {
+    const ignoredHosts = new Set(['.github.com']);
+    const subdomain = await discoverEndpoint('https://gist.github.com/user/abc', { ignoredHosts });
+    const apex = await discoverEndpoint('https://github.com/user/repo', { ignoredHosts });
+    const unrelated = await discoverEndpoint('https://notgithub.com/page', {
+      ignoredHosts,
+      _fetch: mockResponseFetch({ body: '<html><body>no wm</body></html>' }),
+    });
+    assert.equal(subdomain, null, 'subdomains of ignored host should be skipped');
+    assert.equal(apex, null, 'apex domain matching ignored .host should be skipped');
+    assert.equal(unrelated, null, 'unrelated domain should not be skipped (null only because no endpoint)');
+  });
 });

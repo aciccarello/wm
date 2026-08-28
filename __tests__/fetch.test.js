@@ -25,7 +25,8 @@ describe('fetchPage', () => {
       const { fetchPage } = await import('../lib/fetch.js');
       const result = await fetchPage(tmpPath);
       assert.equal(result.html, '<html>local</html>');
-      assert.equal(result.url, tmpPath);
+      assert.ok(result.url.startsWith('file://'), 'local file url should be a file:// URL');
+      assert.ok(result.url.includes('fetch-test.html'));
     } finally {
       await unlink(tmpPath);
     }

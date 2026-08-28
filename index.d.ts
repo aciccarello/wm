@@ -16,6 +16,8 @@ export interface SendWebmentionsOptions {
   send?: boolean;
   /** Additional hostnames to skip during endpoint discovery */
   ignoredHosts?: string[];
+  /** ISO 8601 date string; only entries published strictly after this date are included */
+  since?: string;
 }
 
 /**

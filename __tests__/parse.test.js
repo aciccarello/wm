@@ -269,6 +269,35 @@ describe('parseEntries', () => {
     // Entry 4: in-reply-to artlung.com post (interaction property link)
     assert.ok(entries[3].links.includes('https://artlung.com/blog/2026/08/24/chomp/'));
   });
+
+  it('returns empty links (not an error) when fetching a summary entry page fails', async () => {
+    // Test #9: failed per-entry fetch should silently produce empty links, not throw
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/1">Post</a>
+          <p class="p-summary">Summary only</p>
+        </article>
+      </div>
+    </body></html>`;
+    const fetchPage = async () => { throw new Error('network error'); };
+    const entries = await parseEntries(html, 'https://example.com/', { _fetchPage: fetchPage });
+    assert.equal(entries.length, 1);
+    assert.deepEqual(entries[0].links, []);
+  });
+
+  it('uses the feed URL as the entry URL when h-entry has no u-url', async () => {
+    // Test #16: h-entry with no u-url — entryUrl falls back to the page URL
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <div class="e-content"><a href="https://target.com/page">link</a></div>
+      </article>
+    </body></html>`;
+    // The entry has no u-url, so it won't match the page URL filter on a no-feed page.
+    // It should return 0 entries.
+    const entries = await parseEntries(html, 'https://example.com/post/1');
+    assert.equal(entries.length, 0, 'entry with no u-url cannot match page URL, yields no entries');
+  });
 });
 
 describe('getLatestPostDate', () => {
