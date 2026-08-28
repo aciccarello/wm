@@ -21,8 +21,8 @@ describe('browser entry point', () => {
     assert.equal(typeof m.sendWebmention, 'function');
   });
 
-  it('exports getLatestPostDate', () => {
-    assert.equal(typeof m.getLatestPostDate, 'function');
+  it('exports fetchLatestPostDate', () => {
+    assert.equal(typeof m.fetchLatestPostDate, 'function');
   });
 
   it('exports clearEndpointCache', () => {

@@ -116,23 +116,29 @@ clearEndpointCache();
 | `fetchWrapper` | function | — | Custom fetch implementation |
 | `timeoutMs` | number | 30000 | Request timeout in milliseconds |
 
-### `getLatestPostDate(html, url)` — find most recent published or updated date
+### `fetchLatestPostDate(url, opts)` — find most recent published or updated date
 
-Returns the most recent `dt-published` or `dt-updated` date found in the microformats on the page. Useful for determining a `since` cutoff after sending webmentions.
+Fetches a page and returns the most recent `dt-published` or `dt-updated` date found in its microformats. Useful for determining a `since` cutoff before the next run of `discoverAndSendWebmentions`.
+
+Returns `null` if no date properties are found.
 
 ```js
-import { getLatestPostDate } from '@aciccarello/webmention';
+import { fetchLatestPostDate } from '@aciccarello/webmention';
 
-// Fetch the feed page yourself, then find the latest published date
-const response = await fetch('https://yoursite.com/posts/all/');
-const html = await response.text();
-const latest = await getLatestPostDate(html, response.url);
+const latest = await fetchLatestPostDate('https://yoursite.com/posts/all/');
 if (latest) {
   console.log('Latest post date:', latest.toISOString());
   // Pass to discoverAndSendWebmentions on next run:
   // discoverAndSendWebmentions(url, { since: latest.toISOString() })
 }
 ```
+
+**Options:**
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `fetchWrapper` | function | — | Custom fetch implementation |
+| `timeoutMs` | number | 30000 | Request timeout in milliseconds |
 
 ### `sendWebmention(source, target, endpoint, opts)` — single send
 
@@ -194,7 +200,7 @@ wm.fetch('https://yoursite.com/posts/all/');
 
 ## Browser usage
 
-The core API (`discoverAndSendWebmentions`, `discoverEndpoint`, `sendWebmention`, `getLatestPostDate`) is browser-compatible. The legacy `Webmention` class is excluded from the browser build as it depends on Node.js's `EventEmitter`. Attempting to import it in a browser bundle will result in `undefined`.
+The core API (`discoverAndSendWebmentions`, `discoverEndpoint`, `sendWebmention`, `fetchLatestPostDate`) is browser-compatible. The legacy `Webmention` class is excluded from the browser build as it depends on Node.js's `EventEmitter`. Attempting to import it in a browser bundle will result in `undefined`.
 
 When bundling for the browser, bundlers that respect the `browser` export condition (Vite, webpack, Rollup, Parcel) will automatically use the browser entry point:
 

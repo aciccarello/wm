@@ -94,12 +94,13 @@ export declare function sendWebmention(
 export declare function clearEndpointCache(): void;
 
 /**
- * Returns the most recent dt-published or dt-updated date found in the parsed microformats.
- * Useful for callers that need to determine a cutoff date for the `since` option.
+ * Fetches a page and returns the most recent dt-published or dt-updated date
+ * found in its microformats. Useful for determining a `since` cutoff before
+ * calling `discoverAndSendWebmentions`. Returns null if no date properties are found.
  */
-export declare function getLatestPostDate(
-  html: string,
-  url: string
+export declare function fetchLatestPostDate(
+  url: string,
+  opts?: { fetchWrapper?: typeof fetch; timeoutMs?: number }
 ): Promise<Date | null>;
 
 export declare class Webmention {

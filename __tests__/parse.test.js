@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseEntries, getLatestPostDate } from '../lib/parse.js';
+import { parseEntries, fetchLatestPostDate } from '../lib/parse.js';
 import { mockResponseFetch } from './helpers/fetch-mock.js';
 
 const fixture = (name) =>
@@ -462,7 +462,7 @@ describe('parseEntries', () => {
   });
 });
 
-describe('getLatestPostDate', () => {
+describe('fetchLatestPostDate', () => {
   it('returns the maximum date across dt-published and dt-updated', async () => {
     // Later date is in the SECOND entry to confirm max is computed, not first.
     const html = `<!DOCTYPE html><html><body>
@@ -475,7 +475,9 @@ describe('getLatestPostDate', () => {
         </article>
       </div>
     </body></html>`;
-    const date = await getLatestPostDate(html, 'https://example.com/');
+    const date = await fetchLatestPostDate('https://example.com/', {
+      fetchWrapper: mockResponseFetch({ body: html, url: 'https://example.com/' }),
+    });
     assert.ok(date instanceof Date);
     assert.equal(date.toISOString().slice(0, 10), '2024-01-15');
   });
@@ -489,7 +491,9 @@ describe('getLatestPostDate', () => {
         </article>
       </div>
     </body></html>`;
-    const date = await getLatestPostDate(html, 'https://example.com/');
+    const date = await fetchLatestPostDate('https://example.com/', {
+      fetchWrapper: mockResponseFetch({ body: html, url: 'https://example.com/' }),
+    });
     assert.ok(date instanceof Date);
     assert.equal(
       date.toISOString().slice(0, 10),
@@ -499,8 +503,47 @@ describe('getLatestPostDate', () => {
   });
 
   it('returns null when no date properties found', async () => {
-    const html = `<!DOCTYPE html><html><body><p>no dates</p></body></html>`;
-    const date = await getLatestPostDate(html, 'https://example.com/');
+    const date = await fetchLatestPostDate('https://example.com/', {
+      fetchWrapper: mockResponseFetch({
+        body: '<html><body><p>no dates</p></body></html>',
+        url: 'https://example.com/',
+      }),
+    });
     assert.equal(date, null);
+  });
+
+  it('fetches a URL and returns the latest post date', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <time class="dt-published" datetime="2024-03-01T00:00:00Z"></time>
+        </article>
+      </div>
+    </body></html>`;
+
+    const result = await fetchLatestPostDate('https://example.com/feed', {
+      fetchWrapper: mockResponseFetch({ body: html, url: 'https://example.com/feed' }),
+    });
+    assert.ok(result instanceof Date);
+    assert.equal(result.toISOString().slice(0, 10), '2024-03-01');
+  });
+
+  it('uses the response URL as the base URL for microformats parsing', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <time class="dt-published" datetime="2024-05-01T00:00:00Z"></time>
+        </article>
+      </div>
+    </body></html>`;
+
+    const result = await fetchLatestPostDate('https://example.com/old-feed', {
+      fetchWrapper: mockResponseFetch({
+        body: html,
+        url: 'https://example.com/feed/', // redirected URL
+      }),
+    });
+    assert.ok(result instanceof Date);
+    assert.equal(result.toISOString().slice(0, 10), '2024-05-01');
   });
 });
