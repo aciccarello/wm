@@ -74,6 +74,36 @@ describe('parseEntries', () => {
     assert.equal(entries.length, 2);
   });
 
+  it('applies since before feedLimit so the limit applies to the already-filtered set', async () => {
+    // Feed has 3 entries: 2 new, 1 old. With since + feedLimit:2, we should
+    // get both new entries. If feedLimit were applied first, we might only see 1.
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/new-1">New 1</a>
+          <time class="dt-published" datetime="2024-03-01T00:00:00Z"></time>
+          <div class="e-content"><a href="https://t1.com/">link</a></div>
+        </article>
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/old">Old</a>
+          <time class="dt-published" datetime="2024-01-01T00:00:00Z"></time>
+          <div class="e-content"><a href="https://t2.com/">link</a></div>
+        </article>
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/new-2">New 2</a>
+          <time class="dt-published" datetime="2024-04-01T00:00:00Z"></time>
+          <div class="e-content"><a href="https://t3.com/">link</a></div>
+        </article>
+      </div>
+    </body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/', {
+      since: '2024-02-01T00:00:00Z',
+      feedLimit: 2,
+    });
+    assert.equal(entries.length, 2, 'both new entries should be returned');
+    assert.ok(entries.every((e) => e.url.includes('new')), 'old entry should be excluded');
+  });
+
   it('fetches full entry page when entry has only a summary', async () => {
     const html = await fixture('h-entry-summary.html');
     const fullHtml = await fixture('h-entry-full.html');
