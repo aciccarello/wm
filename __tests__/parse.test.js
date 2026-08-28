@@ -4,15 +4,6 @@ import { readFile } from 'node:fs/promises';
 import { parseEntries, getLatestPostDate } from '../lib/parse.js';
 import { mockResponseFetch } from './helpers/fetch-mock.js';
 
-/**
- * Builds a fetchWrapper mock that returns the given html and url.
- * @param {string} html
- * @param {string} url
- */
-function mockFetchPage(html, url) {
-  return mockResponseFetch({ body: html, url });
-}
-
 const fixture = (name) =>
   readFile(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 describe('parseEntries', () => {
@@ -169,7 +160,7 @@ describe('parseEntries', () => {
 
     // Inject fetchWrapper that returns the full entry HTML
     const entries = await parseEntries(html, 'https://example.com/', {
-      fetchWrapper: mockFetchPage(fullHtml, 'https://example.com/post/3'),
+      fetchWrapper: mockResponseFetch({ body: fullHtml, url: 'https://example.com/post/3' }),
     });
 
     assert.equal(entries.length, 1);
@@ -196,7 +187,7 @@ describe('parseEntries', () => {
       </div>
     </body></html>`;
     const entries = await parseEntries(summaryHtml, 'https://example.com/', {
-      fetchWrapper: mockFetchPage(fullPageHtml, 'https://example.com/post/9'),
+      fetchWrapper: mockResponseFetch({ body: fullPageHtml, url: 'https://example.com/post/9' }),
     });
     assert.equal(entries.length, 1);
     assert.ok(entries[0].links.includes('https://target9.com/page'));
@@ -399,7 +390,7 @@ describe('parseEntries', () => {
 
     // fetchWrapper returns the redirected URL with trailing slash
     const entries = await parseEntries(html, 'https://example.com/', {
-      fetchWrapper: mockFetchPage(fullHtml, 'https://example.com/post/1/'),
+      fetchWrapper: mockResponseFetch({ body: fullHtml, url: 'https://example.com/post/1/' }),
     });
     assert.equal(entries.length, 1);
     assert.ok(entries[0].links.includes('https://target.com/page'),
