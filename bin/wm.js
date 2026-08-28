@@ -24,14 +24,14 @@ try {
   ({ values, positionals } = parseArgs({
     args: process.argv.slice(2),
     options: {
-      send:         { type: 'boolean', default: false },
-      limit:        { type: 'string' },
+      send: { type: 'boolean', default: false },
+      limit: { type: 'string' },
       'feed-limit': { type: 'string' },
-      since:        { type: 'string' },
+      since: { type: 'string' },
       'allow-local': { type: 'boolean', default: false },
-      debug:        { type: 'boolean', default: false },
-      version:      { type: 'boolean', default: false },
-      help:         { type: 'boolean', default: false },
+      debug: { type: 'boolean', default: false },
+      version: { type: 'boolean', default: false },
+      help: { type: 'boolean', default: false },
     },
     allowPositionals: true,
   }));
@@ -59,7 +59,8 @@ if (!url) {
 }
 
 const limit = values.limit != null ? Number(values.limit) : 10;
-const feedLimit = values['feed-limit'] != null ? Number(values['feed-limit']) : undefined;
+const feedLimit =
+  values['feed-limit'] != null ? Number(values['feed-limit']) : undefined;
 
 const opts = {
   limit,
@@ -85,9 +86,13 @@ try {
     if (result.sent) {
       console.log(`✓ sent  ${result.source} → ${result.target}`);
     } else if (result.error) {
-      console.log(`✗ error ${result.source} → ${result.target}: ${result.error.message}`);
+      console.log(
+        `✗ error ${result.source} → ${result.target}: ${result.error.message}`
+      );
     } else {
-      console.log(`  found ${result.source} → ${result.target} (${result.endpoint})`);
+      console.log(
+        `  found ${result.source} → ${result.target} (${result.endpoint})`
+      );
     }
   }
   console.log(`\n${count} webmention endpoint${count !== 1 ? 's' : ''} found.`);

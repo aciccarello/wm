@@ -105,14 +105,15 @@ Returns the most recent `dt-published` date found in the microformats on the pag
 
 ```js
 import { getLatestPostDate } from '@aciccarello/webmention';
-import { fetchPage } from '@aciccarello/webmention/fetch'; // internal, not exported
 
-// Typical usage: fetch the page, find the latest date, store it
-const { html, url } = await fetch('https://yoursite.com/posts/all/')
-  .then(r => r.text().then(html => ({ html, url: r.url })));
-const latest = await getLatestPostDate(html, url);
+// Fetch the feed page yourself, then find the latest published date
+const response = await fetch('https://yoursite.com/posts/all/');
+const html = await response.text();
+const latest = await getLatestPostDate(html, response.url);
 if (latest) {
   console.log('Latest post date:', latest.toISOString());
+  // Pass to discoverAndSendWebmentions on next run:
+  // discoverAndSendWebmentions(url, { since: latest.toISOString() })
 }
 ```
 
