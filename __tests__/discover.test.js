@@ -19,7 +19,7 @@ describe('discoverEndpoint', () => {
     const result = await discoverEndpoint('https://target.com/post-2', {
       _fetch: mockResponseFetch({
         body: '<html><body><link rel="webmention" href="https://wm.example.com/endpoint"></body></html>',
-        url: 'https://target.com/post',
+        url: 'https://target.com/post-2',
       }),
     });
     assert.ok(result);
@@ -114,12 +114,9 @@ describe('discoverEndpoint', () => {
   });
 
   it('returns null for relative paths (not valid URLs)', async () => {
-    // discoverEndpoint requires an absolute URL; relative paths throw on new URL()
-    // and should be caught and returned as null
-    const result = await discoverEndpoint('../../../etc/passwd', {
-      _fetch: mockResponseFetch({}),
-    }).catch(() => null);
-    assert.equal(result, null, 'relative paths should not be discoverable');
+    // discoverEndpoint returns null for invalid URLs rather than throwing
+    const result = await discoverEndpoint('../../../etc/passwd');
+    assert.equal(result, null, 'relative paths should return null');
   });
 
   it('normalises hex and decimal IP encodings to loopback and blocks them', async () => {
@@ -145,13 +142,19 @@ describe('discoverEndpoint', () => {
     const ignoredHosts = new Set(['.github.com']);
     const subdomain = await discoverEndpoint('https://gist.github.com/user/abc', { ignoredHosts });
     const apex = await discoverEndpoint('https://github.com/user/repo', { ignoredHosts });
+
+    // For unrelated domains, use a spy to confirm the fetch was actually attempted
+    // (proving it was not blocked by the ignore list, not just that there was no endpoint)
+    let fetchCalled = false;
     const unrelated = await discoverEndpoint('https://notgithub.com/page', {
       ignoredHosts,
-      _fetch: mockResponseFetch({ body: '<html><body>no wm</body></html>' }),
+      _fetch: async () => { fetchCalled = true; return mockResponseFetch({ body: '<html><body>no wm</body></html>' })('https://notgithub.com/page'); },
     });
+
     assert.equal(subdomain, null, 'subdomains of ignored host should be skipped');
     assert.equal(apex, null, 'apex domain matching ignored .host should be skipped');
-    assert.equal(unrelated, null, 'unrelated domain should not be skipped (null only because no endpoint)');
+    assert.ok(fetchCalled, 'unrelated domain should not be skipped — fetch should have been attempted');
+    assert.equal(unrelated, null, 'unrelated domain returns null because no endpoint found, not because it was ignored');
   });
 
   it('returns null for invalid URLs rather than throwing', async () => {

@@ -41,6 +41,8 @@ describe('fetchPage', () => {
       const { fetchPage } = await import('../lib/fetch.js');
       const result = await fetchPage('./fetch-test-relative.html');
       assert.equal(result.html, '<html>relative</html>');
+      assert.ok(result.url.startsWith('file://'), 'relative path url should be a file:// URL');
+      assert.ok(result.url.includes('fetch-test-relative.html'));
     } finally {
       await unlink(tmpPath);
     }

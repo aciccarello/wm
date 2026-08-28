@@ -19,19 +19,17 @@ describe('DEFAULT_IGNORED_HOSTS', () => {
 describe('buildIgnoredHosts', () => {
   it('returns a Set containing all default hosts', () => {
     const set = buildIgnoredHosts();
+    assert.ok(set instanceof Set);
     for (const host of DEFAULT_IGNORED_HOSTS) {
       assert.ok(set.has(host), `expected set to contain ${host}`);
     }
   });
 
-  it('merges additional hosts into the set', () => {
+  it('merges additional hosts into the set while keeping defaults', () => {
     const set = buildIgnoredHosts(['example.com', 'test.org']);
     assert.ok(set.has('example.com'));
     assert.ok(set.has('test.org'));
-  });
-
-  it('returns a Set when called with no arguments', () => {
-    const set = buildIgnoredHosts();
-    assert.ok(set instanceof Set);
+    // Defaults are still present
+    assert.ok(set.has('.github.com'));
   });
 });

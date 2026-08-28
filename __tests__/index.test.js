@@ -32,9 +32,14 @@ describe('discoverAndSendWebmentions', () => {
       );
     });
     const results = await collect(discoverAndSendWebmentions('https://example.com/feed'));
-    assert.ok(results.length > 0);
+    // h-feed fixture has 2 entries with 3 external links total
+    assert.equal(results.length, 3);
     assert.ok(results.every((r) => r.endpoint && r.source && r.target));
     assert.ok(results.every((r) => r.sent === false));
+    // Each target gets a webmention endpoint derived from its hostname
+    assert.ok(results.some((r) => r.target === 'https://target1.com/page'));
+    assert.ok(results.some((r) => r.target === 'https://target2.com/page'));
+    assert.ok(results.some((r) => r.target === 'https://target3.com/page'));
   });
 
   it('filters out self-links (same hostname as source)', async (t) => {
@@ -76,15 +81,15 @@ describe('discoverAndSendWebmentions', () => {
     </body></html>`;
 
     const mock = setupFetch(t, async (url) => {
-      // First call returns the source page; subsequent calls return endpoint pages
-      if (mock.calls.length === 1) return new Response(html, {});
+      if (url === 'https://example.com/post/1') return new Response(html, {});
       return new Response(
         '<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>',
         {}
       );
     });
     const results = await collect(discoverAndSendWebmentions('https://example.com/post/1', { limit: 2 }));
-    assert.ok(results.length <= 2);
+    // Entry has 3 links but limit is 2, so at most 2 results
+    assert.equal(results.length, 2);
   });
 
   it('does not send webmentions in dry-run mode (default)', async (t) => {

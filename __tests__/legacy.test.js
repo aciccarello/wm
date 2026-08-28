@@ -27,7 +27,10 @@ describe('Webmention (legacy class)', () => {
       wm.fetch('https://example.com/post/1');
     });
 
-    assert.ok(Array.isArray(wm.endpoints));
+    assert.equal(wm.endpoints.length, 1, 'should discover one endpoint');
+    assert.equal(wm.endpoints[0].source, 'https://example.com/post/1');
+    assert.equal(wm.endpoints[0].target, 'https://target.com/page');
+    assert.equal(wm.endpoints[0].endpoint, 'https://wm.test/wm');
     assert.ok(Array.isArray(wm.mentions));
   });
 
