@@ -5,7 +5,6 @@ import { parseEntries, getLatestPostDate } from '../lib/parse.js';
 
 const fixture = (name) =>
   readFile(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
-
 describe('parseEntries', () => {
   it('extracts entries and links from an h-feed', async () => {
     const html = await fixture('h-feed.html');
@@ -86,6 +85,35 @@ describe('parseEntries', () => {
     const entries = await parseEntries(html, 'https://example.com/');
     assert.equal(entries.length, 1);
     assert.deepEqual(entries[0].links, []);
+  });
+
+  it('respects feedLimit on a real-world h-feed fixture (ciccarello.me/posts/all/)', async () => {
+    const BASE = 'https://www.ciccarello.me';
+    const feedUrl = `${BASE}/posts/all/`;
+    const html = await fixture('ciccarello-posts-all.html');
+
+    // The feed entries have only p-summary, so parseEntries will fetch each entry's full page.
+    // Inject _fetchPage to avoid real network calls — return a stub h-entry for each URL.
+    const fetchPage = async (url) => ({
+      html: `<html><body><article class="h-entry">
+        <a class="u-url" href="${url}">Post</a>
+        <div class="e-content"><p>Stub content for <a href="https://example.com/stub">stub link</a>.</p></div>
+      </article></body></html>`,
+      url,
+    });
+
+    const entries = await parseEntries(html, feedUrl, { feedLimit: 4, _fetchPage: fetchPage });
+
+    assert.equal(entries.length, 4, 'feedLimit: 4 should produce exactly 4 entries');
+
+    // Verify the first 4 entry URLs match the fixture snapshot
+    assert.equal(entries[0].url, `${BASE}/posts/2026/08/27/good-idea-problems/`);
+    assert.equal(entries[1].url, `${BASE}/posts/2026/08/27/omnibear-wp-fix/`);
+    assert.equal(entries[2].url, `${BASE}/posts/2026/08/26/supergirl-surf/`);
+    assert.equal(entries[3].url, `${BASE}/posts/2026/08/25/2f0bd/`);
+
+    // Each entry should have links extracted from the stub content
+    assert.ok(entries.every((e) => Array.isArray(e.links)), 'each entry should have a links array');
   });
 });
 
