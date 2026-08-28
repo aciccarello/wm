@@ -192,6 +192,22 @@ describe('parseEntries', () => {
     assert.ok(entries[0].links.includes('https://reply-target.com/post'));
   });
 
+  it('extracts u-* property links even when there is no e-content', async () => {
+    // An h-entry for a read-of, watch-of, listen-of etc. may have no e-content
+    // but still has a u-* property pointing to the target — that URL should be
+    // returned as a link so webmentions can be sent to it.
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/read/1">Read post</a>
+        <a class="u-read-of" href="https://book.example.com/isbn/123">Book</a>
+      </article>
+    </body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/read/1');
+    assert.equal(entries.length, 1);
+    assert.ok(entries[0].links.includes('https://book.example.com/isbn/123'),
+      'u-read-of link should be extracted even without e-content');
+  });
+
   it('treats h-recipe the same as h-entry on a single-post page', async () => {
     const html = `<!DOCTYPE html><html><body>
       <article class="h-recipe">
