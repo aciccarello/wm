@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { sendWebmentions } from '../lib/index.js';
+import { discoverAndSendWebmentions } from '../lib/index.js';
 import { setupFetch } from './helpers/fetch-mock.js';
 
 const fixture = (name) =>
@@ -19,7 +19,7 @@ async function collect(gen) {
   return results;
 }
 
-describe('sendWebmentions', () => {
+describe('discoverAndSendWebmentions', () => {
   it('yields endpoint results for an h-feed page', async (t) => {
     const feedHtml = await fixture('h-feed.html');
     setupFetch(t, async (url) => {
@@ -31,7 +31,7 @@ describe('sendWebmentions', () => {
         { headers: { 'content-type': 'text/html' } }
       );
     });
-    const results = await collect(sendWebmentions('https://example.com/feed'));
+    const results = await collect(discoverAndSendWebmentions('https://example.com/feed'));
     assert.ok(results.length > 0);
     assert.ok(results.every((r) => r.endpoint && r.source && r.target));
     assert.ok(results.every((r) => r.sent === false));
@@ -59,7 +59,7 @@ describe('sendWebmentions', () => {
         {}
       );
     });
-    const results = await collect(sendWebmentions('https://example.com/feed'));
+    const results = await collect(discoverAndSendWebmentions('https://example.com/feed'));
     assert.ok(results.every((r) => !r.target.includes('example.com')));
   });
 
@@ -83,7 +83,7 @@ describe('sendWebmentions', () => {
         {}
       );
     });
-    const results = await collect(sendWebmentions('https://example.com/post/1', { limit: 2 }));
+    const results = await collect(discoverAndSendWebmentions('https://example.com/post/1', { limit: 2 }));
     assert.ok(results.length <= 2);
   });
 
@@ -102,7 +102,7 @@ describe('sendWebmentions', () => {
         {}
       );
     });
-    await collect(sendWebmentions('https://example.com/post/1'));
+    await collect(discoverAndSendWebmentions('https://example.com/post/1'));
     const postCalls = mock.calls.filter(({ arguments: [, opts] }) => opts?.method === 'POST');
     assert.equal(postCalls.length, 0);
   });
@@ -131,7 +131,7 @@ describe('sendWebmentions', () => {
       );
     });
 
-    const results = await collect(sendWebmentions('https://example.com/feed', { since: '2024-02-01T00:00:00Z' }));
+    const results = await collect(discoverAndSendWebmentions('https://example.com/feed', { since: '2024-02-01T00:00:00Z' }));
     assert.ok(results.every((r) => r.source === 'https://example.com/post/new'),
       'only new post should be the source');
     assert.ok(!results.some((r) => r.source === 'https://example.com/post/old'),
@@ -155,7 +155,7 @@ describe('sendWebmentions', () => {
       );
     });
 
-    const results = await collect(sendWebmentions('https://example.com/post/1', { send: true }));
+    const results = await collect(discoverAndSendWebmentions('https://example.com/post/1', { send: true }));
     assert.ok(results.length > 0, 'should yield at least one result');
     assert.ok(results.every((r) => r.sent === true), 'all results should be marked sent');
     assert.ok(results.every((r) => r.status === 202), 'status should be 202');
@@ -179,7 +179,7 @@ describe('sendWebmentions', () => {
       );
     });
 
-    const results = await collect(sendWebmentions('https://example.com/post/1', { send: true }));
+    const results = await collect(discoverAndSendWebmentions('https://example.com/post/1', { send: true }));
     assert.ok(results.length > 0);
     assert.ok(results.every((r) => r.sent === false), 'sent should be false on error');
     assert.ok(results.every((r) => r.error instanceof Error), 'error should be set');

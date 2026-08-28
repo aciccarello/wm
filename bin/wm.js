@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { readFile } from 'node:fs/promises';
-import { sendWebmentions } from '../lib/index.js';
+import { discoverAndSendWebmentions } from '../lib/index.js';
 
 const { version } = JSON.parse(
   await readFile(new URL('../package.json', import.meta.url), 'utf8')
@@ -69,7 +69,7 @@ const opts = {
 let count = 0;
 
 try {
-  for await (const result of sendWebmentions(String(url), opts)) {
+  for await (const result of discoverAndSendWebmentions(String(url), opts)) {
     count++;
     if (values.debug) {
       console.log(JSON.stringify(result));

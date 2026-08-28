@@ -32,7 +32,7 @@ export interface SendResult {
  * Sends webmentions for all outbound links found in the h-feed or h-entry at the given URL.
  * Yields a result object for each discovered webmention endpoint.
  */
-export declare function sendWebmentions(
+export declare function discoverAndSendWebmentions(
   url: string,
   opts?: SendWebmentionsOptions
 ): AsyncGenerator<WebmentionResult>;
