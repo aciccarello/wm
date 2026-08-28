@@ -23,6 +23,10 @@ const argv = yargs(hideBin(process.argv))
     type: 'number',
     description: 'Max number of feed entries to process',
   })
+  .option('since', {
+    type: 'string',
+    description: 'ISO 8601 date string; only send webmentions for entries published after this date',
+  })
   .option('debug', {
     type: 'boolean',
     default: false,
@@ -43,6 +47,7 @@ const opts = {
   limit: argv.limit,
   feedLimit: argv['feed-limit'],
   send: argv.send,
+  since: argv.since,
 };
 
 let count = 0;

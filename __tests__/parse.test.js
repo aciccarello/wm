@@ -21,6 +21,59 @@ describe('parseEntries', () => {
     assert.equal(entries.length, 1);
   });
 
+  it('filters entries published after the since date', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/new">New post</a>
+          <time class="dt-published" datetime="2024-03-01T12:00:00Z"></time>
+          <div class="e-content"><a href="https://target-new.com/">link</a></div>
+        </article>
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/old">Old post</a>
+          <time class="dt-published" datetime="2024-01-01T12:00:00Z"></time>
+          <div class="e-content"><a href="https://target-old.com/">link</a></div>
+        </article>
+      </div>
+    </body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/', { since: '2024-02-01T00:00:00Z' });
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].url, 'https://example.com/post/new');
+  });
+
+  it('excludes entries published exactly at the since date', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/exact">Exact post</a>
+          <time class="dt-published" datetime="2024-02-01T00:00:00Z"></time>
+          <div class="e-content"><a href="https://target-exact.com/">link</a></div>
+        </article>
+      </div>
+    </body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/', { since: '2024-02-01T00:00:00Z' });
+    assert.equal(entries.length, 0);
+  });
+
+  it('includes all entries when since is not provided', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/a">Post A</a>
+          <time class="dt-published" datetime="2024-01-01T00:00:00Z"></time>
+          <div class="e-content"><a href="https://target-a.com/">link</a></div>
+        </article>
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/b">Post B</a>
+          <time class="dt-published" datetime="2023-01-01T00:00:00Z"></time>
+          <div class="e-content"><a href="https://target-b.com/">link</a></div>
+        </article>
+      </div>
+    </body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/');
+    assert.equal(entries.length, 2);
+  });
+
   it('fetches full entry page when entry has only a summary', async () => {
     const html = await fixture('h-entry-summary.html');
     const fullHtml = await fixture('h-entry-full.html');
@@ -58,10 +111,43 @@ describe('parseEntries', () => {
     assert.ok(entries[0].links.includes('https://target9.com/page'));
   });
 
-  it('treats a bare h-entry page as a single-entry feed', async () => {
-    const html = await fixture('snarfed.html');
-    const entries = await parseEntries(html, 'https://snarfed.org/');
-    assert.ok(entries.length > 0);
+  it('treats a single h-entry page as one entry when u-url matches page URL', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/post/5">Post</a>
+        <div class="e-content"><a href="https://target.com/">link</a></div>
+      </article>
+    </body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/post/5');
+    assert.equal(entries.length, 1);
+    assert.ok(entries[0].links.includes('https://target.com/'));
+  });
+
+  it('returns no entries when page has no h-feed and no h-entry matching the page URL', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/different-post">Other post</a>
+        <div class="e-content"><a href="https://target.com/">link</a></div>
+      </article>
+    </body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/post/5');
+    assert.equal(entries.length, 0);
+  });
+
+  it('does not infer multiple top-level h-entries as an h-feed', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/post/a">Post A</a>
+        <div class="e-content"><a href="https://target-a.com/">link</a></div>
+      </article>
+      <article class="h-entry">
+        <a class="u-url" href="https://example.com/post/b">Post B</a>
+        <div class="e-content"><a href="https://target-b.com/">link</a></div>
+      </article>
+    </body></html>`;
+    // Neither entry URL matches the page URL, so no entries returned
+    const entries = await parseEntries(html, 'https://example.com/');
+    assert.equal(entries.length, 0);
   });
 
   it('extracts interaction property links (in-reply-to, like-of, etc)', async () => {
@@ -72,19 +158,45 @@ describe('parseEntries', () => {
         <div class="e-content"><p>content</p></div>
       </article>
     </body></html>`;
-    const entries = await parseEntries(html, 'https://example.com/');
+    const entries = await parseEntries(html, 'https://example.com/post/5');
     assert.ok(entries[0].links.includes('https://reply-target.com/post'));
   });
 
-  it('returns empty links array for an entry with no content and no u-url to fetch', async () => {
+  it('treats h-recipe the same as h-entry on a single-post page', async () => {
     const html = `<!DOCTYPE html><html><body>
-      <article class="h-entry">
-        <span class="p-name">No URL entry</span>
+      <article class="h-recipe">
+        <a class="u-url" href="https://example.com/recipes/tacos">Tacos</a>
+        <div class="e-content"><a href="https://source.com/original">original</a></div>
       </article>
     </body></html>`;
-    const entries = await parseEntries(html, 'https://example.com/');
+    const entries = await parseEntries(html, 'https://example.com/recipes/tacos');
     assert.equal(entries.length, 1);
-    assert.deepEqual(entries[0].links, []);
+    assert.ok(entries[0].links.includes('https://source.com/original'));
+  });
+
+  it('treats h-recipe children of an h-feed as entries', async () => {
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-recipe">
+          <a class="u-url" href="https://example.com/recipes/tacos">Tacos</a>
+          <div class="e-content"><a href="https://source.com/taco">taco link</a></div>
+        </article>
+        <article class="h-recipe">
+          <a class="u-url" href="https://example.com/recipes/pizza">Pizza</a>
+          <div class="e-content"><a href="https://source.com/pizza">pizza link</a></div>
+        </article>
+      </div>
+    </body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/recipes/');
+    assert.equal(entries.length, 2);
+    assert.ok(entries[0].links.includes('https://source.com/taco'));
+    assert.ok(entries[1].links.includes('https://source.com/pizza'));
+  });
+
+  it('returns no entries when page has no h-feed, h-entry, or h-recipe', async () => {
+    const html = `<!DOCTYPE html><html><body><p>plain page</p></body></html>`;
+    const entries = await parseEntries(html, 'https://example.com/');
+    assert.equal(entries.length, 0);
   });
 
   it('respects feedLimit on a real-world h-feed fixture (ciccarello.me/posts/all/)', async () => {

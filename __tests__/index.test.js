@@ -106,4 +106,35 @@ describe('sendWebmentions', () => {
     const postCalls = mock.calls.filter(({ arguments: [, opts] }) => opts?.method === 'POST');
     assert.equal(postCalls.length, 0);
   });
+
+  it('filters entries by since date, only yielding results for newer entries', async (t) => {
+    const html = `<!DOCTYPE html><html><body>
+      <div class="h-feed">
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/new">New post</a>
+          <time class="dt-published" datetime="2024-03-01T12:00:00Z"></time>
+          <div class="e-content"><a href="https://target-new.com/page">link</a></div>
+        </article>
+        <article class="h-entry">
+          <a class="u-url" href="https://example.com/post/old">Old post</a>
+          <time class="dt-published" datetime="2024-01-01T12:00:00Z"></time>
+          <div class="e-content"><a href="https://target-old.com/page">link</a></div>
+        </article>
+      </div>
+    </body></html>`;
+
+    setupFetch(t, async (url) => {
+      if (url === 'https://example.com/feed') return new Response(html, {});
+      return new Response(
+        '<html><body><link rel="webmention" href="https://wm.test/wm"></body></html>',
+        {}
+      );
+    });
+
+    const results = await collect(sendWebmentions('https://example.com/feed', { since: '2024-02-01T00:00:00Z' }));
+    assert.ok(results.every((r) => r.source === 'https://example.com/post/new'),
+      'only new post should be the source');
+    assert.ok(!results.some((r) => r.source === 'https://example.com/post/old'),
+      'old post should be filtered out');
+  });
 });
