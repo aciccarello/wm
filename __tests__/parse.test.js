@@ -2,6 +2,16 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { parseEntries, getLatestPostDate } from '../lib/parse.js';
+import { mockResponseFetch } from './helpers/fetch-mock.js';
+
+/**
+ * Builds a fetchWrapper mock that returns the given html and url.
+ * @param {string} html
+ * @param {string} url
+ */
+function mockFetchPage(html, url) {
+  return mockResponseFetch({ body: html, url });
+}
 
 const fixture = (name) =>
   readFile(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
@@ -157,9 +167,10 @@ describe('parseEntries', () => {
     const html = await fixture('h-entry-summary.html');
     const fullHtml = await fixture('h-entry-full.html');
 
-    // Inject mock fetchPage that returns the full entry HTML
-    const mockFetch = async () => ({ html: fullHtml, url: 'https://example.com/post/3' });
-    const entries = await parseEntries(html, 'https://example.com/', { _fetchPage: mockFetch });
+    // Inject fetchWrapper that returns the full entry HTML
+    const entries = await parseEntries(html, 'https://example.com/', {
+      fetchWrapper: mockFetchPage(fullHtml, 'https://example.com/post/3'),
+    });
 
     assert.equal(entries.length, 1);
     assert.ok(entries[0].links.includes('https://target4.com/page'));
@@ -184,8 +195,9 @@ describe('parseEntries', () => {
         </article>
       </div>
     </body></html>`;
-    const mockFetch = async () => ({ html: fullPageHtml, url: 'https://example.com/post/9' });
-    const entries = await parseEntries(summaryHtml, 'https://example.com/', { _fetchPage: mockFetch });
+    const entries = await parseEntries(summaryHtml, 'https://example.com/', {
+      fetchWrapper: mockFetchPage(fullPageHtml, 'https://example.com/post/9'),
+    });
     assert.equal(entries.length, 1);
     assert.ok(entries[0].links.includes('https://target9.com/page'));
   });
@@ -301,19 +313,19 @@ describe('parseEntries', () => {
 
     // Map each entry URL to its saved fixture file.
     // The feed entries have only p-summary, so parseEntries fetches each entry's full page.
-    // _fetchPage is injected to serve the local fixtures instead of making real network calls.
+    // fetchWrapper is injected to serve the local fixtures instead of making real network calls.
     const entryFixtures = {
       [`${BASE}/posts/2026/08/27/good-idea-problems/`]: 'ciccarello-good-idea-problems.html',
       [`${BASE}/posts/2026/08/27/omnibear-wp-fix/`]: 'ciccarello-omnibear-wp-fix.html',
       [`${BASE}/posts/2026/08/26/supergirl-surf/`]: 'ciccarello-supergirl-surf.html',
       [`${BASE}/posts/2026/08/25/2f0bd/`]: 'ciccarello-2f0bd.html',
     };
-    const fetchPage = async (url) => ({
-      html: await fixture(entryFixtures[url]),
-      url,
-    });
+    const fetchWrapper = async (url) => {
+      const html = await fixture(entryFixtures[url]);
+      return mockResponseFetch({ body: html, url })(url);
+    };
 
-    const entries = await parseEntries(feedHtml, feedUrl, { feedLimit: 4, _fetchPage: fetchPage });
+    const entries = await parseEntries(feedHtml, feedUrl, { feedLimit: 4, fetchWrapper });
 
     assert.equal(entries.length, 4, 'feedLimit: 4 should produce exactly 4 entries');
 
@@ -345,8 +357,9 @@ describe('parseEntries', () => {
         </article>
       </div>
     </body></html>`;
-    const fetchPage = async () => { throw new Error('network error'); };
-    const entries = await parseEntries(html, 'https://example.com/', { _fetchPage: fetchPage });
+    const entries = await parseEntries(html, 'https://example.com/', {
+      fetchWrapper: async () => { throw new Error('network error'); },
+    });
     assert.equal(entries.length, 1);
     assert.deepEqual(entries[0].links, []);
   });
@@ -384,9 +397,10 @@ describe('parseEntries', () => {
       </article>
     </body></html>`;
 
-    // fetchPage returns the redirected URL with trailing slash
-    const fetchPage = async () => ({ html: fullHtml, url: 'https://example.com/post/1/' });
-    const entries = await parseEntries(html, 'https://example.com/', { _fetchPage: fetchPage });
+    // fetchWrapper returns the redirected URL with trailing slash
+    const entries = await parseEntries(html, 'https://example.com/', {
+      fetchWrapper: mockFetchPage(fullHtml, 'https://example.com/post/1/'),
+    });
     assert.equal(entries.length, 1);
     assert.ok(entries[0].links.includes('https://target.com/page'),
       'should extract links despite trailing slash redirect');
