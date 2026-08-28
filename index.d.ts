@@ -68,7 +68,12 @@ export declare function discoverAndSendWebmentions(
  */
 export declare function discoverEndpoint(
   targetUrl: string,
-  opts?: { ignoredHosts?: string[]; allowLocal?: boolean; fetchWrapper?: typeof fetch; timeoutMs?: number }
+  opts?: {
+    ignoredHosts?: string[];
+    allowLocal?: boolean;
+    fetchWrapper?: typeof fetch;
+    timeoutMs?: number;
+  }
 ): Promise<{ target: string; endpoint: string } | null>;
 
 /**
@@ -92,7 +97,10 @@ export declare function clearEndpointCache(): void;
  * Returns the most recent dt-published or dt-updated date found in the parsed microformats.
  * Useful for callers that need to determine a cutoff date for the `since` option.
  */
-export declare function getLatestPostDate(html: string, url: string): Promise<Date | null>;
+export declare function getLatestPostDate(
+  html: string,
+  url: string
+): Promise<Date | null>;
 
 export declare class Webmention {
   mentions: Array<{ url: string; links: string[] }>;
@@ -107,10 +115,25 @@ export declare class Webmention {
   /** Processes raw HTML. Sets this.url from the first h-entry u-url. Emits events. */
   load(html: string): void;
 
-  on(event: 'endpoints', listener: (endpoints: Array<{ source: string; target: string; endpoint: string }>) => void): this;
-  on(event: 'sent', listener: (result: Omit<WebmentionResult, 'endpoint'> & { endpoint: { url: string; type: string } }) => void): this;
+  on(
+    event: 'endpoints',
+    listener: (
+      endpoints: Array<{ source: string; target: string; endpoint: string }>
+    ) => void
+  ): this;
+  on(
+    event: 'sent',
+    listener: (
+      result: Omit<WebmentionResult, 'endpoint'> & {
+        endpoint: { url: string; type: string };
+      }
+    ) => void
+  ): this;
   on(event: 'log', listener: (event: LogEvent) => void): this;
-  on(event: 'progress', listener: (counts: Record<string, number>) => void): this;
+  on(
+    event: 'progress',
+    listener: (counts: Record<string, number>) => void
+  ): this;
   on(event: 'error', listener: (err: Error) => void): this;
   on(event: 'end', listener: () => void): this;
   on(event: 'request', listener: (url: string) => void): this;

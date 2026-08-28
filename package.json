@@ -29,6 +29,7 @@
   "scripts": {
     "test": "node --test '__tests__/**/*.test.js'",
     "test:watch": "node --test --watch '__tests__/**/*.test.js'",
+    "format": "prettier --write 'lib/**/*.js' 'bin/*.js' '__tests__/**/*.js' index.d.ts",
     "lint": "eslint lib/ bin/"
   },
   "engines": {
