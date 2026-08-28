@@ -41,7 +41,7 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "microformats-parser": "^1.4.2",
+    "microformats-parser": "^2.0.6",
     "yargs": "^18.0.0"
   },
   "devDependencies": {
