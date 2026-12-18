@@ -476,7 +476,10 @@ describe('fetchLatestPostDate', () => {
       </div>
     </body></html>`;
     const date = await fetchLatestPostDate('https://example.com/', {
-      fetchWrapper: mockResponseFetch({ body: html, url: 'https://example.com/' }),
+      fetchWrapper: mockResponseFetch({
+        body: html,
+        url: 'https://example.com/',
+      }),
     });
     assert.ok(date instanceof Date);
     assert.equal(date.toISOString().slice(0, 10), '2024-01-15');
@@ -492,7 +495,10 @@ describe('fetchLatestPostDate', () => {
       </div>
     </body></html>`;
     const date = await fetchLatestPostDate('https://example.com/', {
-      fetchWrapper: mockResponseFetch({ body: html, url: 'https://example.com/' }),
+      fetchWrapper: mockResponseFetch({
+        body: html,
+        url: 'https://example.com/',
+      }),
     });
     assert.ok(date instanceof Date);
     assert.equal(
@@ -522,7 +528,10 @@ describe('fetchLatestPostDate', () => {
     </body></html>`;
 
     const result = await fetchLatestPostDate('https://example.com/feed', {
-      fetchWrapper: mockResponseFetch({ body: html, url: 'https://example.com/feed' }),
+      fetchWrapper: mockResponseFetch({
+        body: html,
+        url: 'https://example.com/feed',
+      }),
     });
     assert.ok(result instanceof Date);
     assert.equal(result.toISOString().slice(0, 10), '2024-03-01');
